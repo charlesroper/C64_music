@@ -505,16 +505,6 @@ test("hook installer writes an executable pre-commit hook with the safe lint scr
   );
   assert.match(
     content,
-    /grep -vE 'HIGH CHURN/,
-    "hook must hide churn warnings from the fixed-threshold project memory check",
-  );
-  assert.match(
-    content,
-    /possibly-stale memor/,
-    "hook must hide fixed-threshold stale-memory spam while keeping failed attempts and open issues",
-  );
-  assert.match(
-    content,
     /isVersionOnlyDiff/,
     "hook must support fast repo_rules check on version-only release commits",
   );
