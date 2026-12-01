@@ -6,19 +6,21 @@
 
 ## 1. What this project is
 
-Galway 2664 is a web workbench for Martin Galway's Commodore 64 game music. The name nods to Martin Galway releasing his source code on GitHub in 2026 and writing the music for the Commodore 64, echoing four-digit chip numbers like the MOS 6502 processor and 6581 SID. It is built from the source code he wrote for Ocean Software from 1985 to 1987.
+Galway 2664 is a web workbench for Martin Galway's Commodore 64 game music. The name is a nod to Martin releasing his source code on GitHub in 2026 and writing the music for the Commodore 64, echoing four-digit chip numbers like the MOS 6502 processor and 6581 SID. It is built from the source code he wrote for Ocean Software from 1985 to 1987.
 
-When you press **Play**, the player runs Galway's 6502 code live rather than playing an audio recording. Galway wrote his music as a computer program for the Commodore 64. Your browser turns that program into machine code and runs it on a software model of the processor and sound chip, computing every note live through your audio hardware.
+The player runs Galway's 6502 code live rather than playing an audio recording. Galway wrote his music as a program for the Commodore 64. Your browser turns that program into machine code and runs it on a software model of the C64's processor and sound chip, computing every note live through your audio hardware.
 
-Galway uploaded the initial source files in April and May 2026. In October 2026, Charles Roper forked the repository to build this player, working with Gemini 4 Argon and 3.8 Flash in Google Antigravity CLI and DeepSeek v4.1 Flash in OpenCode. The archive holds the music and sound effects for Wizball, Arkanoid, Rambo: First Blood Part II, Green Beret and Game Over, plus Galway's notes on the assembler Ocean used.
+Galway uploaded the initial source files in April and May 2026. In October 2026, I forked the repository to build this player, working initially with Google Gemini 4 Argon and 3.8 Flash, then Hydrogen and Neon, mostly in Antigravity CLI (`agy`). I also made good use of DeepSeek v4.1 Flash 1017 in OpenCode.
 
-The first sections need no technical background. The later ones go into the code.
+The archive holds the music and sound effects for Wizball, Arkanoid, Rambo: First Blood Part II, Green Beret and Game Over, plus Galway's notes on the custom assembler Ocean used.
+
+The first sections need no technical background. The later ones we dig into the code.
 
 ---
 
 ## 2. Why Galway's code is worth reading
 
-The Commodore 64 had a sound chip called the SID, with three voices and a filter. It had no way to play recorded sound. Music was written by setting the chip's registers (control values) directly, at the right moments, from a program that also had to share the processor with the game.
+The Commodore 64 had a sound chip called the SID, with three voices and a filter. It had no way to play recorded sound (samples). Music was written by setting the chip's registers directly, at the right moments, from a program that also had to share the processor with the game.
 
 Galway's sources show him working around those limits:
 
