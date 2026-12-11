@@ -19,6 +19,7 @@ Standard language models default to American English conventions, bureaucratic j
 - `SKILL.md`: The skill definition, copy-editing workflow and core house mechanics.
 - `references/`: The unabridged style guide split into four volumes (`a-f`, `g-l`, `m-r`, `s-z`).
 - `guardian_style_guide.py`: Zero-dependency Python script to re-fetch and rebuild reference volumes from `theguardian.com`.
+- `lookup.py`: Zero-dependency script to look up entries by headword (exact, fuzzy suggestion and body-hit resolution) without reading whole volumes.
 - `pyproject.toml`: Optional Python package metadata and CLI entry point (`guardian-style-guide`).
 
 ## Install the skill

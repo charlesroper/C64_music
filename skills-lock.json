@@ -192,10 +192,10 @@
     },
     "style-guardian": {
       "source": "charlesroper/skills",
-      "commit": "c7ba773b67c9c6f7a8ae3cdfcd927b411cc11587",
+      "commit": "7315a7deb825a3c24180756a614c3821f2f45433",
       "sourceType": "github",
       "skillPath": "style-guardian/SKILL.md",
-      "computedHash": "6d9f2ec7d596c1b93eb09a09f997d5262dabf97f05c3ec814a1f6b43a775f8b7"
+      "computedHash": "5c95ac189c58a42ab3cb4d653c106798b3e53713b057e0c6b66e1a5f248e4653"
     },
     "tdd": {
       "source": "mattpocock/skills",

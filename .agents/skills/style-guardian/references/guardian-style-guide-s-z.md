@@ -2,7 +2,7 @@
 
 Source: <https://www.theguardian.com/info/series/the-guardian-style-guide>
 
-Retrieved: 2026-10-25
+Retrieved: 2026-12-07
 
 ## Contents
 
@@ -571,9 +571,7 @@ Sports teams and rock bands are the exception – “England have an uphill task
 
 **sloppy seconds** — this phrase has a derogatory sexual origin so avoid using in any context; use second best or seconds instead
 
-**Slovak** — noun
-
-**Slovakian** — adjective
+**Slovak** — noun and adjective (not Slovakian)
 
 **Slovene** — noun
 
