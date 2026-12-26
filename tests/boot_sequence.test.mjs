@@ -9,6 +9,8 @@ import {
   BOOT_READY_MS,
   createBootSequence,
 } from "../src/boot_sequence.js";
+import { C64_CHAR_ROM, VIC_PALETTE_RGBA } from "../src/c64_charset.js";
+import { C64_SCREEN_WIDTH } from "../src/c64_screen.js";
 import { createTapeLoadingSound } from "../src/tape_loading_sound.js";
 import { createBrowserHarness } from "./helpers/browser_harness.mjs";
 
@@ -1297,6 +1299,134 @@ test("Boot Handoff waitBeforeFade resolves immediately, polls worklet telemetry,
     } finally {
       if (prevDocument === undefined) delete globalThis.document;
       else globalThis.document = prevDocument;
+    }
+  }
+});
+
+function decodeScreenRow(imageData, row, backgroundIndex = 0) {
+  const screenLeft = 32;
+  const screenTop = 36;
+  const [bgR, bgG, bgB] = VIC_PALETTE_RGBA[backgroundIndex];
+  const chars = [];
+  for (let col = 0; col < 40; col++) {
+    const glyph = new Uint8Array(8);
+    for (let y = 0; y < 8; y++) {
+      let byte = 0;
+      for (let bit = 0; bit < 8; bit++) {
+        const px = ((screenTop + row * 8 + y) * C64_SCREEN_WIDTH + screenLeft + col * 8 + bit) * 4;
+        const d = imageData.data;
+        if (d[px] !== bgR || d[px + 1] !== bgG || d[px + 2] !== bgB) {
+          byte |= 1 << (7 - bit);
+        }
+      }
+      glyph[y] = byte;
+    }
+    let decoded = "?";
+    for (let code = 0x20; code <= 0x5f; code++) {
+      let match = true;
+      for (let y = 0; y < 8; y++) {
+        if (C64_CHAR_ROM[code * 8 + y] !== glyph[y]) {
+          match = false;
+          break;
+        }
+      }
+      if (match) {
+        decoded = String.fromCharCode(code);
+        break;
+      }
+    }
+    chars.push(decoded);
+  }
+  return chars.join("").trim();
+}
+
+test("boot sequence renders loader screen title from the active Load Target", () => {
+  for (const { target, expectedRow } of [
+    { target: undefined, expectedRow: "WIZBALL" },
+    {
+      target: { gameId: "greenberet.asm", trackId: "gb-title", title: "Green Beret" },
+      expectedRow: "GREEN BERET",
+    },
+  ]) {
+    const harness = createBrowserHarness();
+    try {
+      const ctx = harness.elementsById.get("boot-canvas").getContext("2d");
+      let lastFrame = null;
+      ctx.putImageData = (imageData) => {
+        lastFrame = imageData;
+      };
+      const clock = createClock();
+      const options = {
+        document: globalThis.document,
+        schedule: clock.schedule,
+        cancel: clock.cancel,
+        setIntervalFn: clock.setInterval,
+        clearIntervalFn: clock.clearInterval,
+        animationDuration: 0,
+      };
+      if (target !== undefined) options.target = target;
+      const boot = createBootSequence(options);
+
+      boot.start();
+      clock.advance(120 + 600 + 6 * 80 + 300);
+      assert.equal(boot.getState().phase, BOOT_PHASES.GATE);
+
+      globalThis.document.dispatchEvent("pointerdown");
+      assert.equal(boot.getState().phase, BOOT_PHASES.LOADING);
+      assert.ok(lastFrame, "Loader screen must draw to #boot-canvas");
+      assert.equal(decodeScreenRow(lastFrame, 4), expectedRow);
+
+      boot.destroy();
+    } finally {
+      harness.restoreGlobals();
+    }
+  }
+});
+
+test("boot sequence announces gate, loading, and ready phases with the active Load Target title", () => {
+  for (const { target, expectedTitle } of [
+    { target: undefined, expectedTitle: "Wizball" },
+    {
+      target: { gameId: "wizball.asm", trackId: "wiz-title", title: "WIZBALL" },
+      expectedTitle: "Wizball",
+    },
+    {
+      target: { gameId: "greenberet.asm", trackId: "gb-title", title: "Green Beret" },
+      expectedTitle: "Green Beret",
+    },
+  ]) {
+    const harness = createBrowserHarness();
+    try {
+      const live = harness.elementsById.get("boot-live");
+      const clock = createClock();
+      const options = {
+        document: globalThis.document,
+        schedule: clock.schedule,
+        cancel: clock.cancel,
+        setIntervalFn: clock.setInterval,
+        clearIntervalFn: clock.clearInterval,
+        animationDuration: 0,
+      };
+      if (target !== undefined) options.target = target;
+      const boot = createBootSequence(options);
+
+      boot.start();
+      clock.advance(120 + 600 + 6 * 80 + 300);
+      assert.equal(boot.getState().phase, BOOT_PHASES.GATE);
+      assert.equal(live.textContent, `Press play on tape to start ${expectedTitle}`);
+
+      globalThis.document.dispatchEvent("pointerdown");
+      assert.equal(boot.getState().phase, BOOT_PHASES.LOADING);
+      assert.equal(live.textContent, `Loading ${expectedTitle}`);
+
+      boot.setReady();
+      clock.advance(BOOT_LOADER_MS + 300);
+      assert.equal(boot.getState().phase, BOOT_PHASES.READY);
+      assert.equal(live.textContent, `${expectedTitle} ready`);
+
+      boot.destroy();
+    } finally {
+      harness.restoreGlobals();
     }
   }
 });
