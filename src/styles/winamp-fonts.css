@@ -92,23 +92,158 @@
     letter-spacing: 0;
   }
 
+  .winampTheme .helpPopover-title,
+  .winampTheme .topBar-menuTitle {
+    font-family: var(--font-winamp-label);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 14px;
+    letter-spacing: 0;
+  }
+
+  .winampTheme .topBar-menuTitle {
+    line-height: 18px;
+  }
+
+  .winampTheme .toggleLabel {
+    font-family: var(--font-winamp-label);
+    font-size: 8px;
+    font-weight: 400;
+    line-height: 11px;
+    letter-spacing: 0;
+  }
+
+  .winampTheme .voiceCard-name {
+    font-family: var(--font-winamp-label);
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 12px;
+    letter-spacing: 0;
+  }
+
+  .winampTheme .telemetrySummary-label {
+    font-family: var(--font-winamp-label);
+    font-size: 8px;
+    font-weight: 400;
+    line-height: 11px;
+    letter-spacing: 0;
+  }
+
+  .winampTheme .statsPanel-title {
+    font-family: var(--font-winamp-label);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 14px;
+    letter-spacing: 0;
+  }
+
+  .winampTheme .statsPanel-groupTitle {
+    font-family: var(--font-winamp-label);
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 11px;
+    letter-spacing: 0;
+  }
+
+  /* CAUTION: Keep 12px Pixelify Sans on Winamp buttons with the line heights below. Larger metrics otherwise wrap headers and move panels. */
+  .winampTheme .button {
+    font-family: var(--font-winamp-readout);
+    font-size: 12px;
+    line-height: 13px;
+    letter-spacing: 0;
+  }
+
+  .winampTheme .button--miniAction {
+    line-height: 11px;
+  }
+
+  .winampTheme .transportBar-button {
+    line-height: 15px;
+  }
+
+  .winampTheme .c64KeyInjector-button {
+    line-height: 11px;
+  }
+
+  .winampTheme .voiceCard-button {
+    line-height: 10px;
+  }
+
+  .winampTheme .tunesFilter-pill {
+    line-height: 10px;
+  }
+
+  .winampTheme .mobileTabs-button {
+    font-family: var(--font-winamp-label);
+    font-size: 8px;
+    font-weight: 400;
+    line-height: 11px;
+    letter-spacing: 0;
+  }
+
+  .winampTheme .hardwareControls-toggleValue {
+    font-family: var(--font-winamp-readout);
+    font-size: 12px;
+    line-height: 12px;
+    letter-spacing: 0;
+  }
+
+  .winampTheme .sourceToolbar-select,
+  .winampTheme .sourceToolbar-search {
+    font-family: var(--font-winamp-readout);
+    font-size: 12px;
+    line-height: 10px;
+    padding: 3px 7px;
+    letter-spacing: 0;
+  }
+
   /* CAUTION: Keep 11px line height on Winamp readouts and badges. Larger metrics otherwise grow headers, cards, and the register strip. */
   .winampTheme .telemetrySummary-value,
   .winampTheme .voiceCard-note,
   .winampTheme .voiceCard-pcTag,
+  .winampTheme .voiceCard-regs,
   .winampTheme .panel-badge,
   .winampTheme .nowPlayingPill,
   .winampTheme .sidStrip-cell,
-  .winampTheme .topBar-version {
+  .winampTheme .sourceStats,
+  .winampTheme .topBar-version,
+  .winampTheme .voiceLegend-chip {
     font-family: var(--font-winamp-readout);
     font-size: 12px;
     line-height: 11px;
     letter-spacing: 0;
   }
 
+  .winampTheme .statsPanel {
+    font-family: var(--font-mono);
+  }
+
+  .winampTheme .statsPanel-label,
+  .winampTheme .statsPanel-value,
+  .winampTheme .statsPanel-healthLegendItem {
+    font-family: var(--font-winamp-readout);
+    font-size: 12px;
+    line-height: 14px;
+    letter-spacing: 0;
+  }
+
+  .winampTheme .statsPanel-helpIntro,
+  .winampTheme .statsPanel-groupDescription,
+  .winampTheme .statsPanel-help {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    line-height: var(--leading-normal);
+  }
+
   @media (max-width: 820px) {
     .winampTheme .modal-title {
       font-size: 10px;
+    }
+
+    .winampTheme .sourceToolbar-select,
+    .winampTheme .sourceToolbar-search {
+      font-size: 16px;
+      line-height: 16px;
     }
   }
 }

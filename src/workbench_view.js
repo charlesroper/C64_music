@@ -11,6 +11,25 @@ import { GAME_FILES } from "./tracks_catalog.js";
 
 const NOTE_NAMES = ["C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-"];
 
+export const WINAMP_THEME_STORAGE_KEY = "galway2664.winampTheme.v1";
+
+function readStoredWinampTheme(win) {
+  try {
+    return win?.localStorage?.getItem(WINAMP_THEME_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeStoredWinampTheme(win, active) {
+  try {
+    if (active) win?.localStorage?.setItem(WINAMP_THEME_STORAGE_KEY, "1");
+    else win?.localStorage?.removeItem(WINAMP_THEME_STORAGE_KEY);
+  } catch {
+    // Storage can be unavailable or full. The theme still applies for this load.
+  }
+}
+
 const nowMs = () =>
   typeof performance !== "undefined" && typeof performance.now === "function"
     ? performance.now()
@@ -391,7 +410,7 @@ export function createWorkbenchView({
     return tags.join("+");
   }
 
-  let isWinampThemeActive = false;
+  let isWinampThemeActive = readStoredWinampTheme(win);
 
   function getWinampScopeGradients(cached, h) {
     const { ctx } = cached;
@@ -1922,8 +1941,10 @@ export function createWorkbenchView({
       };
       addListener(btnWinampTheme, "click", () => {
         isWinampThemeActive = !isWinampThemeActive;
+        writeStoredWinampTheme(win, isWinampThemeActive);
         syncWinampTheme(true);
       });
+      syncWinampTheme(false);
       cleanups.push(() => {
         isWinampThemeActive = false;
         syncWinampTheme(false);

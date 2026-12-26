@@ -1552,11 +1552,19 @@ test("Winamp pixel fonts are self-hosted, swap-displayed, and assigned to the li
     ".winampTheme .panel-title",
     ".winampTheme .modal-title",
     ".winampTheme .modal-sectionTitle",
+    ".winampTheme .helpPopover-title",
+    ".winampTheme .topBar-menuTitle",
+    ".winampTheme .toggleLabel",
+    ".winampTheme .voiceCard-name",
+    ".winampTheme .telemetrySummary-label",
+    ".winampTheme .statsPanel-title",
+    ".winampTheme .statsPanel-groupTitle",
     ".winampTheme .hardwareControls-label",
     ".winampTheme .sidStrip-label",
     ".winampTheme .sidStrip-groupTag",
     ".winampTheme .c64KeyInjector-label",
     ".winampTheme .topBar-accent",
+    ".winampTheme .mobileTabs-button",
   ]) {
     const style = computeStyleForExactSelectors(rules, [selector], desktop);
     assert.equal(
@@ -1575,15 +1583,35 @@ test("Winamp pixel fonts are self-hosted, swap-displayed, and assigned to the li
     computeStyleForExactSelectors(rules, [".winampTheme .modal-title"], mobile)["font-size"],
     "10px",
   );
+  for (const selector of [
+    ".winampTheme .sourceToolbar-select",
+    ".winampTheme .sourceToolbar-search",
+  ]) {
+    assert.equal(
+      computeStyleForExactSelectors(rules, [selector], mobile)["font-size"],
+      "16px",
+      `${selector} must keep a 16px mobile size to prevent iOS Safari zoom`,
+    );
+  }
 
   for (const selector of [
+    ".winampTheme .button",
+    ".winampTheme .voiceLegend-chip",
+    ".winampTheme .hardwareControls-toggleValue",
+    ".winampTheme .sourceStats",
+    ".winampTheme .sourceToolbar-select",
+    ".winampTheme .sourceToolbar-search",
     ".winampTheme .telemetrySummary-value",
     ".winampTheme .voiceCard-note",
     ".winampTheme .voiceCard-pcTag",
+    ".winampTheme .voiceCard-regs",
     ".winampTheme .panel-badge",
     ".winampTheme .nowPlayingPill",
     ".winampTheme .sidStrip-cell",
     ".winampTheme .topBar-version",
+    ".winampTheme .statsPanel-label",
+    ".winampTheme .statsPanel-value",
+    ".winampTheme .statsPanel-healthLegendItem",
   ]) {
     const style = computeStyleForExactSelectors(rules, [selector], desktop);
     assert.equal(
@@ -1613,14 +1641,27 @@ test("Winamp pixel fonts are self-hosted, swap-displayed, and assigned to the li
     ".panel-title",
     ".modal-title",
     ".modal-sectionTitle",
+    ".button",
+    ".toggleLabel",
     ".hardwareControls-label",
+    ".hardwareControls-toggleValue",
+    ".sourceStats",
+    ".sourceToolbar-select",
+    ".sourceToolbar-search",
+    ".voiceLegend-chip",
+    ".telemetrySummary-label",
     ".telemetrySummary-value",
+    ".voiceCard-name",
     ".voiceCard-note",
     ".voiceCard-pcTag",
+    ".voiceCard-regs",
     ".panel-badge",
     ".nowPlayingPill",
     ".sidStrip-cell",
     ".topBar-version",
+    ".statsPanel-title",
+    ".statsPanel-label",
+    ".statsPanel-value",
   ]) {
     const baseStyle = computeStyleForExactSelectors(rules, [baseSelector], desktop);
     assert.ok(
@@ -1629,10 +1670,16 @@ test("Winamp pixel fonts are self-hosted, swap-displayed, and assigned to the li
     );
   }
   for (const untouched of [
+    ".topBar-subtitle",
     ".sourceFiles-itemTitle",
     ".tunesPanel-name",
     ".sourceViewer-lineCode",
     ".modal-directives",
+    ".helpPopover-text",
+    ".winampTheme .topBar-subtitle",
+    ".winampTheme .helpPopover-text",
+    ".winampTheme .statsPanel-help",
+    ".winampTheme .statsPanel-groupDescription",
   ]) {
     const style = computeStyleForExactSelectors(rules, [untouched], desktop);
     assert.ok(

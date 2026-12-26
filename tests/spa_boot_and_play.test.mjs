@@ -16,7 +16,7 @@ import {
   TELEMETRY_SCOPE_SAMPLES,
   TELEMETRY_SID_BYTES,
 } from "../src/telemetry_buffer.js";
-import { createWorkbenchView } from "../src/workbench_view.js";
+import { createWorkbenchView, WINAMP_THEME_STORAGE_KEY } from "../src/workbench_view.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -263,6 +263,56 @@ test("Winamp Edition toggle switches the theme class, label, and oscilloscope pa
     assert.equal(label.textContent, "Llama's ass edition");
     assert.equal(button.getAttribute("aria-pressed"), "false");
     assert.equal(bodyClassList.contains("winampTheme"), false);
+  } finally {
+    harness.restoreGlobals();
+  }
+});
+
+test("Winamp Edition persists in localStorage across mounts and clears when switched off", () => {
+  const harness = createBrowserHarness({
+    hardwareSampleRate: 44100,
+    localStorage: { [WINAMP_THEME_STORAGE_KEY]: "1" },
+  });
+  try {
+    const button = harness.elementsById.get("btn-winamp-theme");
+    const label = harness.elementsById.get("winamp-theme-label");
+    const bodyClassList = globalThis.document.body.classList;
+
+    const view = createWorkbenchView({
+      document: globalThis.document,
+      elements: harness.elementsById,
+      player: createFakePlayer(),
+    });
+    assert.equal(
+      bodyClassList.contains("winampTheme"),
+      true,
+      "A stored Winamp Edition choice must restore on mount",
+    );
+    assert.equal(button.getAttribute("aria-pressed"), "true");
+    assert.equal(label.textContent, "Galway 2664 edition");
+
+    button.click();
+    assert.equal(bodyClassList.contains("winampTheme"), false);
+    assert.equal(button.getAttribute("aria-pressed"), "false");
+    assert.equal(label.textContent, "Llama's ass edition");
+    assert.equal(harness.localStorage.getItem(WINAMP_THEME_STORAGE_KEY), null);
+
+    button.click();
+    assert.equal(bodyClassList.contains("winampTheme"), true);
+    assert.equal(harness.localStorage.getItem(WINAMP_THEME_STORAGE_KEY), "1");
+    view.destroy();
+    assert.equal(bodyClassList.contains("winampTheme"), false);
+    assert.equal(harness.localStorage.getItem(WINAMP_THEME_STORAGE_KEY), "1");
+
+    const restored = createWorkbenchView({
+      document: globalThis.document,
+      elements: harness.elementsById,
+      player: createFakePlayer(),
+    });
+    assert.equal(bodyClassList.contains("winampTheme"), true);
+    assert.equal(button.getAttribute("aria-pressed"), "true");
+    assert.equal(label.textContent, "Galway 2664 edition");
+    restored.destroy();
   } finally {
     harness.restoreGlobals();
   }

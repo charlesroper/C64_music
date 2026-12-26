@@ -156,8 +156,11 @@ async function checkLeftPanel(page, viewport) {
 }
 
 async function checkWinampOverflow(page, viewport) {
-  await page.evaluate(() => document.getElementById("btn-winamp-theme").click());
-  await page.waitForFunction(() => document.body.classList.contains("winampTheme"));
+  const wasActive = await page.evaluate(() => document.body.classList.contains("winampTheme"));
+  if (!wasActive) {
+    await page.evaluate(() => document.getElementById("btn-winamp-theme").click());
+    await page.waitForFunction(() => document.body.classList.contains("winampTheme"));
+  }
   await page.evaluate(() => document.fonts.ready);
   const metrics = await page.evaluate(() => ({
     docWidth: document.documentElement.scrollWidth,
@@ -168,6 +171,10 @@ async function checkWinampOverflow(page, viewport) {
     metrics.docWidth <= metrics.viewportWidth && metrics.bodyWidth <= metrics.viewportWidth,
     `Winamp Edition horizontal overflow at ${viewport.width}x${viewport.height}: ${JSON.stringify(metrics)}`,
   );
+  if (!wasActive) {
+    await page.evaluate(() => document.getElementById("btn-winamp-theme").click());
+    await page.waitForFunction(() => !document.body.classList.contains("winampTheme"));
+  }
 }
 
 async function checkFontLoading(context, baseUrl) {
@@ -191,6 +198,8 @@ async function checkFontLoading(context, baseUrl) {
       () => [...document.fonts].filter((font) => font.status === "loaded").length,
     );
     assert.ok(loadedFaces > 0, "Winamp Edition must load pixel font faces");
+    await page.evaluate(() => document.getElementById("btn-winamp-theme").click());
+    await page.waitForFunction(() => !document.body.classList.contains("winampTheme"));
   } finally {
     await page.close();
   }

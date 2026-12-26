@@ -172,5 +172,5 @@ The toggleable live audio and main-thread Frame Work diagnostics overlay, groupe
 _Avoid_: Diagnostics overlay, debug overlay, timing overlay
 
 **Winamp Edition**:
-The session-only visual mode of the **Workbench View** styled after classic Winamp 2.x without altering panel structure or layout, toggled from the top bar via the "Llama's ass edition" control and reset on reload.
+The persistent visual mode of the **Workbench View** styled after classic Winamp 2.x without altering panel structure or layout, toggled from the top bar via the "Llama's ass edition" control and stored in `localStorage` under `galway2664.winampTheme.v1`.
 _Avoid_: Llama mode, Winamp skin, retro skin
