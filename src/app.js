@@ -8,6 +8,7 @@ import { createBootHandoff } from "./boot_handoff.js";
 import { createBootSequence } from "./boot_sequence.js";
 import { createWorkbenchPlayer, resolveAudioMode } from "./player_engine.js";
 import { createTapeLoadingSound } from "./tape_loading_sound.js";
+import { GAME_FILES } from "./tracks_catalog.js";
 import {
   cancelViewerSmoothScroll,
   createWorkbenchView,
@@ -63,14 +64,7 @@ export async function bootWorkbench(options = {}) {
   handoff.attachBoot(boot);
   boot.start();
 
-  const fileNames = [
-    "wizball.asm",
-    "arkanoid.asm",
-    "arkadrum.asm",
-    "gameover.asm",
-    "greenberet.asm",
-    "rambload.asm",
-  ];
+  const fileNames = GAME_FILES.map((game) => game.id);
 
   // Mount view early so UI handlers are active before async asset fetching completes.
   const view = createWorkbenchView({

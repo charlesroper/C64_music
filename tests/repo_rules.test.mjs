@@ -1556,3 +1556,30 @@ test("all CSS modules and HTML markup enforce MaintainableCSS lowerCamelCase cla
     }
   }
 });
+
+function findCatalogueBoundaryViolations(engineCoreSrc, appSrc) {
+  const violations = [];
+  if (/tracks_catalog|GAME_FILES/.test(engineCoreSrc)) {
+    violations.push("src/engine_core.js must not import or reference tracks_catalog.js");
+  }
+  if (!/GAME_FILES\.map\(/.test(appSrc)) {
+    violations.push("src/app.js must derive fileNames from GAME_FILES");
+  }
+  if (/"arkadrum\.asm"/.test(appSrc)) {
+    violations.push("src/app.js must not hardcode game source filenames");
+  }
+  return violations;
+}
+
+test("engine core stays decoupled from tracks catalog and app derives fileNames from GAME_FILES", () => {
+  const engineCoreSrc = fs.readFileSync(path.join(ROOT, "src/engine_core.js"), "utf8");
+  const appSrc = fs.readFileSync(path.join(ROOT, "src/app.js"), "utf8");
+  const violations = findCatalogueBoundaryViolations(engineCoreSrc, appSrc);
+  assert.deepEqual(violations, [], violations.join("\n"));
+
+  const negative = findCatalogueBoundaryViolations(
+    'import { GAME_FILES } from "./tracks_catalog.js";',
+    'const fileNames = ["arkadrum.asm"];',
+  );
+  assert.equal(negative.length, 3, "Catalogue boundary guardrail must catch all three violations");
+});

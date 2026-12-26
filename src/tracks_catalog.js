@@ -2,10 +2,44 @@
 // Martin Galway's 1985-87 Ocean Software C64 Audio Source Catalogue
 // ============================================================================
 
+const COMMON_HUD_TIMER = { row: 1, text: "ROW 1: TIMER (MM-SS-CC)" };
+
+const WIZBALL_HUD_ROWS = [
+  { row: 0, text: "ROW 0: ZERO0 ($04-$1C) PC0..2, CLOCK0..2" },
+  { row: 0, text: "SPEED (Refsp) & CH (YYY)", right: true },
+  COMMON_HUD_TIMER,
+  { row: 3, text: "ROW 3: D0 (Voice 1 Datablock)" },
+  { row: 6, text: "ROW 6: D1 (Voice 2 Datablock)" },
+  { row: 9, text: "ROW 9: D2 (Voice 3 Datablock)" },
+  { row: 12, text: "ROW 12: CUTST (Filter Preset)" },
+  { row: 15, text: "ROW 15: S0 (Voice 1 Soundblock)" },
+  { row: 17, text: "ROW 17: S1 (Voice 2 Soundblock)" },
+  { row: 19, text: "ROW 19: S2 (Voice 3 Soundblock)" },
+  { row: 21, text: "ROW 21: CUT (Active Cutoff)" },
+  { row: 24, text: "ROW 24: IDRT & MFL0..2 Flags" },
+];
+
+const ARKANOID_HUD_ROWS = [
+  { row: 0, text: "ROW 0: ZER0 ($10-$2E) PC0..2, CLOCK0..2" },
+  { row: 0, text: "SPEED (Refsp) & CH (YYY)", right: true },
+  COMMON_HUD_TIMER,
+  { row: 3, text: "ROW 3: D0 (Voice 1 Datablock)" },
+  { row: 6, text: "ROW 6: D1 (Voice 2 Datablock)" },
+  { row: 9, text: "ROW 9: D2 (Voice 3 Datablock)" },
+  { row: 12, text: "ROW 12: CUTST (Filter Preset)" },
+  { row: 15, text: "ROW 15: S0 (Voice 1 Soundblock)" },
+  { row: 17, text: "ROW 17: S1 (Voice 2 Soundblock)" },
+  { row: 19, text: "ROW 19: S2 (Voice 3 Soundblock)" },
+  { row: 21, text: "ROW 21: CUT (Active Cutoff)" },
+  { row: 24, text: "ROW 24: IDRT & MFL0..2 Flags" },
+];
+
 export const GAME_FILES = [
   {
     id: "wizball.asm",
+    sourceFile: "wizball.asm",
     title: "Wizball",
+    hudRows: WIZBALL_HUD_ROWS,
     year: "1987",
     date: "23 April 1987 (4.31pm)",
     developer: "Sensible Software / Ocean Software",
@@ -141,7 +175,11 @@ export const GAME_FILES = [
 
   {
     id: "arkadrum.asm",
+    sourceFile: "arkanoid.asm",
+    companionSourceFile: "arkanoid.asm",
     title: "Arkanoid (Digi-Drums)",
+    hudRows: ARKANOID_HUD_ROWS,
+    drum: { symbol: "seqPC", fallbackAddr: 0x50, sourceFile: "arkadrum.asm" },
     year: "1987",
     date: "5 February 1987 (2.56pm)",
     developer: "Imagine / Ocean Software (Taito licence)",
@@ -216,7 +254,9 @@ export const GAME_FILES = [
 
   {
     id: "arkanoid.asm",
+    sourceFile: "arkanoid.asm",
     title: "Arkanoid (SID and Arcade SFX)",
+    hudRows: ARKANOID_HUD_ROWS,
     year: "1987",
     date: "6 February 1987 (12.12pm)",
     developer: "Imagine / Ocean Software (Taito licence)",
@@ -428,7 +468,10 @@ export const GAME_FILES = [
 
   {
     id: "gameover.asm",
+    sourceFile: "gameover.asm",
     title: "Game Over",
+    hudRows: ARKANOID_HUD_ROWS,
+    drum: { symbol: "seqPC", fallbackAddr: 0x50, sourceFile: "gameover.asm" },
     year: "1987",
     date: "9 July 1987 (6.15pm)",
     developer: "Dinamic / Ocean Software",
@@ -636,7 +679,18 @@ export const GAME_FILES = [
 
   {
     id: "greenberet.asm",
+    sourceFile: "greenberet.asm",
     title: "Green Beret (Rush'n Attack)",
+    hudRows: [
+      { row: 0, text: "ROW 0: A0..SZ Zero Page" },
+      { row: 2, text: "ROW 2: D0 (Voice 1 Datablock)" },
+      { row: 5, text: "ROW 5: D1 (Voice 2 Datablock)" },
+      { row: 8, text: "ROW 8: D2 (Voice 3 Datablock)" },
+      { row: 10, text: "ROW 10: IDR (Instrument Data)" },
+      { row: 11, text: "ROW 11: S0 (Voice 1 Soundblock)" },
+      { row: 13, text: "ROW 13: S1 (Voice 2 Soundblock)" },
+      { row: 15, text: "ROW 15: S2 (Voice 3 Soundblock)" },
+    ],
     year: "1986",
     date: "5 April 1986",
     developer: "Imagine / Ocean Software (Konami licence)",
@@ -857,7 +911,13 @@ export const GAME_FILES = [
 
   {
     id: "rambload.asm",
+    sourceFile: "rambload.asm",
     title: "Rambo: First Blood Part II (Loader)",
+    hudRows: [
+      { row: 4, text: "ROW 4: Z0-ZF Zero Page" },
+      { row: 7, text: "ROW 7: MORSE (Secret Message)" },
+      { row: 12, text: "ROW 12: SB0-SB2 Soundblocks" },
+    ],
     year: "1985",
     date: "12 November 1985",
     developer: "Ocean Software",

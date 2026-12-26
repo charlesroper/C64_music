@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import {
+  buildSessionDescriptor,
   createWorkbenchPlayer,
   GAME_LOADERS,
   getSessionSourceFile,
@@ -555,44 +556,98 @@ test("track session descriptor returns complete session for each game and track"
 
   let totalVerified = 0;
   for (const game of GAME_FILES) {
+    assert.equal(typeof game.sourceFile, "string", `${game.id} must declare sourceFile`);
+    assert.ok(
+      Array.isArray(game.hudRows) && game.hudRows.length > 0,
+      `${game.id} must declare non-empty hudRows`,
+    );
+    if (game.id === "arkadrum.asm") {
+      assert.equal(game.sourceFile, "arkanoid.asm");
+      assert.equal(game.companionSourceFile, "arkanoid.asm");
+      assert.deepEqual(game.drum, {
+        symbol: "seqPC",
+        fallbackAddr: 0x50,
+        sourceFile: "arkadrum.asm",
+      });
+    } else if (game.id === "gameover.asm") {
+      assert.equal(game.sourceFile, "gameover.asm");
+      assert.deepEqual(game.drum, {
+        symbol: "seqPC",
+        fallbackAddr: 0x50,
+        sourceFile: "gameover.asm",
+      });
+    } else {
+      assert.equal(game.sourceFile, game.id);
+    }
+
     for (const track of game.tracks) {
       const session = player.selectTrack(game.id, track.id);
       totalVerified++;
 
+      assert.equal(session.id, `${game.id}:${track.id}`);
       assert.equal(session.game.id, game.id);
       assert.equal(session.track.id, track.id);
-
-      // Primary source file: arkadrum uses arkanoid.asm for 3 SID voices
-      const expectedSource = game.id === "arkadrum.asm" ? "arkanoid.asm" : game.id;
-      assert.equal(session.sourceFile, expectedSource);
+      assert.equal(session.sourceFile, game.sourceFile);
+      assert.deepEqual(session.hudRows, game.hudRows);
+      assert.deepEqual(session.pcSymbols, game.architecture?.pcSymbols || []);
 
       // Drum availability
       const pcSyms = game.architecture?.pcSymbols || [];
       const hasDrums = Boolean(
-        pcSyms.includes("seqPC") && (track.withDrums || track.drumsSolo || track.drumMode),
+        game.drum &&
+          pcSyms.includes(game.drum.symbol) &&
+          (track.withDrums || track.drumsSolo || track.drumMode),
       );
       assert.equal(session.drum.available, hasDrums);
-      assert.equal(session.drum.symbol, hasDrums ? "seqPC" : null);
-      assert.equal(session.drum.sourceFile, game.id === "arkadrum.asm" ? "arkadrum.asm" : game.id);
+      assert.equal(session.drum.symbol, hasDrums ? game.drum.symbol : null);
+      assert.equal(session.drum.fallbackAddr, hasDrums ? game.drum.fallbackAddr : null);
+      assert.equal(session.drum.sourceFile, game.drum?.sourceFile || game.id);
 
       // getSessionSourceFile helper
-      assert.equal(getSessionSourceFile(session, 0), expectedSource);
-      assert.equal(getSessionSourceFile(session, 1), expectedSource);
-      assert.equal(getSessionSourceFile(session, 2), expectedSource);
+      assert.equal(getSessionSourceFile(session, 0), game.sourceFile);
+      assert.equal(getSessionSourceFile(session, 1), game.sourceFile);
+      assert.equal(getSessionSourceFile(session, 2), game.sourceFile);
       if (hasDrums) {
-        assert.equal(
-          getSessionSourceFile(session, "seq"),
-          game.id === "arkadrum.asm" ? "arkadrum.asm" : game.id,
-        );
+        assert.equal(getSessionSourceFile(session, "seq"), game.drum.sourceFile);
       } else {
-        assert.equal(getSessionSourceFile(session, "seq"), expectedSource);
+        assert.equal(getSessionSourceFile(session, "seq"), game.sourceFile);
       }
 
       // Morse capability
-      const hasMorse = game.id === "rambload.asm" || track.mode === "morse_solo";
+      const hasMorse = Boolean(game.morseSecret || track.mode === "morse_solo");
       assert.equal(session.morse.available, hasMorse);
+      assert.equal(session.morse.secret, hasMorse ? game.morseSecret || null : null);
     }
   }
 
   assert.equal(totalVerified, 73);
+});
+
+test("buildSessionDescriptor reads custom catalogue metadata without filename checks", () => {
+  const customGame = {
+    id: "custom_drum.asm",
+    sourceFile: "custom_sid.asm",
+    companionSourceFile: "custom_sid.asm",
+    hudRows: [{ row: 2, text: "ROW 2: CUSTOM HUD" }],
+    architecture: { pcSymbols: ["V0", "V1", "V2", "dPC"] },
+    drum: { symbol: "dPC", fallbackAddr: 0x62, sourceFile: "custom_drum.asm" },
+    morseSecret: "GALWAY",
+  };
+  const customTrack = { id: "custom-1", withDrums: true };
+
+  const session = buildSessionDescriptor(customGame, customTrack);
+
+  assert.equal(session.id, "custom_drum.asm:custom-1");
+  assert.equal(session.sourceFile, "custom_sid.asm");
+  assert.deepEqual(session.hudRows, [{ row: 2, text: "ROW 2: CUSTOM HUD" }]);
+  assert.deepEqual(session.pcSymbols, ["V0", "V1", "V2", "dPC"]);
+  assert.deepEqual(session.drum, {
+    available: true,
+    symbol: "dPC",
+    fallbackAddr: 0x62,
+    sourceFile: "custom_drum.asm",
+  });
+  assert.deepEqual(session.morse, { available: true, secret: "GALWAY" });
+  assert.equal(getSessionSourceFile(session, 0), "custom_sid.asm");
+  assert.equal(getSessionSourceFile(session, "seq"), "custom_drum.asm");
 });

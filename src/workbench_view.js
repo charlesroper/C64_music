@@ -897,46 +897,6 @@ export function createWorkbenchView({
     }
   }
 
-  function hudRowsForGame(gameId) {
-    const commonTimer = { row: 1, text: "ROW 1: TIMER (MM-SS-CC)" };
-    if (gameId === "greenberet.asm") {
-      return [
-        { row: 0, text: "ROW 0: A0..SZ Zero Page" },
-        { row: 2, text: "ROW 2: D0 (Voice 1 Datablock)" },
-        { row: 5, text: "ROW 5: D1 (Voice 2 Datablock)" },
-        { row: 8, text: "ROW 8: D2 (Voice 3 Datablock)" },
-        { row: 10, text: "ROW 10: IDR (Instrument Data)" },
-        { row: 11, text: "ROW 11: S0 (Voice 1 Soundblock)" },
-        { row: 13, text: "ROW 13: S1 (Voice 2 Soundblock)" },
-        { row: 15, text: "ROW 15: S2 (Voice 3 Soundblock)" },
-      ];
-    }
-    if (gameId === "rambload.asm") {
-      return [
-        { row: 4, text: "ROW 4: Z0-ZF Zero Page" },
-        { row: 7, text: "ROW 7: MORSE (Secret Message)" },
-        { row: 12, text: "ROW 12: SB0-SB2 Soundblocks" },
-      ];
-    }
-    const arkanoidFamily =
-      gameId === "arkanoid.asm" || gameId === "arkadrum.asm" || gameId === "gameover.asm";
-    const zeroPage = arkanoidFamily ? "ZER0 ($10-$2E)" : "ZERO0 ($04-$1C)";
-    return [
-      { row: 0, text: `ROW 0: ${zeroPage} PC0..2, CLOCK0..2` },
-      { row: 0, text: "SPEED (Refsp) & CH (YYY)", right: true },
-      commonTimer,
-      { row: 3, text: "ROW 3: D0 (Voice 1 Datablock)" },
-      { row: 6, text: "ROW 6: D1 (Voice 2 Datablock)" },
-      { row: 9, text: "ROW 9: D2 (Voice 3 Datablock)" },
-      { row: 12, text: "ROW 12: CUTST (Filter Preset)" },
-      { row: 15, text: "ROW 15: S0 (Voice 1 Soundblock)" },
-      { row: 17, text: "ROW 17: S1 (Voice 2 Soundblock)" },
-      { row: 19, text: "ROW 19: S2 (Voice 3 Soundblock)" },
-      { row: 21, text: "ROW 21: CUT (Active Cutoff)" },
-      { row: 24, text: "ROW 24: IDRT & MFL0..2 Flags" },
-    ];
-  }
-
   function renderHudGuideOverlay() {
     const overlay = getEl("hud-guide-overlay");
     if (!overlay) return;
@@ -944,7 +904,8 @@ export function createWorkbenchView({
     if (chkHud) {
       overlay.classList.toggle("hidden", !chkHud.checked);
     }
-    const rows = hudRowsForGame(state.activeGameId);
+    const session = state.currentSession || state.player?.getSession?.();
+    const rows = session?.hudRows || [];
 
     overlay.innerHTML = "";
     for (const r of rows) {
@@ -963,9 +924,9 @@ export function createWorkbenchView({
     if (activeIndex === lastMorseActiveIndex) return;
     lastMorseActiveIndex = activeIndex;
 
-    const game = GAME_FILES.find((g) => g.id === "rambload.asm");
-    if (!game?.morseSecret) return;
-    const secret = game.morseSecret;
+    const session = state.currentSession || state.player?.getSession?.();
+    const secret = session?.morse?.secret;
+    if (!secret) return;
     const container = getEl("morse-stream");
     const readout = getEl("morse-state-readout");
     if (!container || !readout) return;
@@ -1119,8 +1080,7 @@ export function createWorkbenchView({
 
     const scopeData = tel.scopeData;
     const colors = ["#38e2ff", "#ff56b1", "#ffaa00"];
-    const game = GAME_FILES.find((g) => g.id === state.activeGameId);
-    const pcSyms = game ? game.architecture.pcSymbols : ["PC0", "PC1", "PC2"];
+    const pcSyms = session?.pcSymbols || ["PC0", "PC1", "PC2"];
     const activeLines = [];
 
     if (tel.voices) {
@@ -1249,24 +1209,26 @@ export function createWorkbenchView({
 
     if (session?.drum.available && ram) {
       const drumAsm = state.player ? state.player.getAssembled(session.drum.sourceFile) : null;
-      const drumSym = session.drum.symbol || "seqPC";
+      const drumSym = session.drum.symbol;
       const seqSymAddr =
-        drumAsm && drumAsm.symbols && drumAsm.symbols[drumSym] !== undefined
+        drumSym && drumAsm?.symbols?.[drumSym] !== undefined
           ? drumAsm.symbols[drumSym]
-          : 0x50;
-      const seqPtr = ram[seqSymAddr] | (ram[seqSymAddr + 1] << 8);
-      const drumText = `DRUM: $${seqPtr.toString(16).toUpperCase().padStart(4, "0")}`;
-      if (d.seqPc && lastTelemetryText.seqPc !== drumText) {
-        lastTelemetryText.seqPc = drumText;
-        d.seqPc.textContent = drumText;
-      }
-      if (currentAsm?.sourceIndex && currentFile === session.drum.sourceFile) {
-        const lineNo = currentAsm.sourceIndex.lineForAddress(seqPtr);
-        if (lineNo) {
-          if (d.seqPc && d.seqPc.dataset.line !== String(lineNo)) {
-            d.seqPc.dataset.line = lineNo;
+          : session.drum.fallbackAddr;
+      if (seqSymAddr !== undefined && seqSymAddr !== null) {
+        const seqPtr = ram[seqSymAddr] | (ram[seqSymAddr + 1] << 8);
+        const drumText = `DRUM: $${seqPtr.toString(16).toUpperCase().padStart(4, "0")}`;
+        if (d.seqPc && lastTelemetryText.seqPc !== drumText) {
+          lastTelemetryText.seqPc = drumText;
+          d.seqPc.textContent = drumText;
+        }
+        if (currentAsm?.sourceIndex && currentFile === session.drum.sourceFile) {
+          const lineNo = currentAsm.sourceIndex.lineForAddress(seqPtr);
+          if (lineNo) {
+            if (d.seqPc && d.seqPc.dataset.line !== String(lineNo)) {
+              d.seqPc.dataset.line = lineNo;
+            }
+            activeLines.push({ lineNo, cls: "sourceViewer-line-isVoiceSeq" });
           }
-          activeLines.push({ lineNo, cls: "sourceViewer-line-isVoiceSeq" });
         }
       }
     } else if (d.seqPc && lastTelemetryText.seqPc !== "DRUM: ----") {
@@ -1387,6 +1349,7 @@ export function createWorkbenchView({
       nowPlaying.textContent = `${game.title}: ${track.name}`;
     }
 
+    renderHudGuideOverlay();
     syncLegendChips();
   }
 
@@ -1394,7 +1357,6 @@ export function createWorkbenchView({
     if (!state.player) return;
     const session = state.player.selectTrack(gameId, trackId, { autoPlay });
     renderSession(session);
-    renderHudGuideOverlay();
     setPlaying(autoPlay);
   }
 
@@ -2093,7 +2055,7 @@ export function createWorkbenchView({
     const frameStarted = nowMs();
     const isPlaying = Boolean(state.player.getState().isPlaying);
     const tel = state.player.getTelemetry();
-    const sessionId = state.currentSession ? state.currentSession.id : null;
+    const sessionId = state.player.getSession?.()?.id ?? state.currentSession?.id ?? null;
 
     if (
       !isPlaying &&
@@ -2119,7 +2081,7 @@ export function createWorkbenchView({
     const tel = state.player.getTelemetry();
     if (!tel) return;
     lastRenderedFrame = tel.frameCount;
-    lastRenderedSessionId = state.currentSession ? state.currentSession.id : null;
+    lastRenderedSessionId = state.player.getSession?.()?.id ?? state.currentSession?.id ?? null;
     renderTelemetry(tel);
   }
 
