@@ -29,9 +29,6 @@ const PHASE_TEXT = {
   [BOOT_PHASES.POWER_ON]: "Commodore 64 power on",
   [BOOT_PHASES.BASIC]: "Commodore 64 BASIC V2 ready",
   [BOOT_PHASES.TYPING]: "Typing the load command",
-  [BOOT_PHASES.GATE]: "Press play on tape to start Wizball",
-  [BOOT_PHASES.LOADING]: "Loading Wizball",
-  [BOOT_PHASES.READY]: "Wizball ready",
   [BOOT_PHASES.COLLAPSING]: "Starting the workbench",
   [BOOT_PHASES.COMPLETE]: "Boot complete",
 };
@@ -96,6 +93,16 @@ export function createBootSequence({
   let revealStarted = false;
   let cancelWaitBeforeFade = null;
 
+  const rawTitle = String(target?.title || DEFAULT_TARGET.title).trim() || DEFAULT_TARGET.title;
+  const screenTitle = rawTitle.toUpperCase();
+  const liveTitle = rawTitle === DEFAULT_TARGET.title ? "Wizball" : rawTitle;
+  const phaseText = {
+    ...PHASE_TEXT,
+    [BOOT_PHASES.GATE]: `Press play on tape to start ${liveTitle}`,
+    [BOOT_PHASES.LOADING]: `Loading ${liveTitle}`,
+    [BOOT_PHASES.READY]: `${liveTitle} ready`,
+  };
+
   const state = {
     phase: BOOT_PHASES.IDLE,
     ready: false,
@@ -107,7 +114,7 @@ export function createBootSequence({
 
   function setPhase(phase) {
     state.phase = phase;
-    if (live) live.textContent = PHASE_TEXT[phase] || "";
+    if (live) live.textContent = phaseText[phase] || "";
     onPhase(phase);
   }
 
@@ -190,7 +197,7 @@ export function createBootSequence({
     }
 
     writeCentered(2, "GALWAY 2664", 7);
-    writeCentered(4, "WIZBALL", 14);
+    writeCentered(4, screenTitle, 14);
     writeCentered(6, "MARTIN GALWAY", 14);
     writeCentered(7, "OCEAN SOFTWARE", 14);
     writeCentered(10, "LOADING", 7);
