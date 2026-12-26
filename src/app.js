@@ -9,12 +9,7 @@ import { createBootSequence } from "./boot_sequence.js";
 import { createWorkbenchPlayer, resolveAudioMode } from "./player_engine.js";
 import { createTapeLoadingSound } from "./tape_loading_sound.js";
 import { GAME_FILES } from "./tracks_catalog.js";
-import {
-  cancelViewerSmoothScroll,
-  createWorkbenchView,
-  scrollToSourceLine,
-  smoothScrollSourceViewer,
-} from "./workbench_view.js";
+import { createWorkbenchView } from "./workbench_view.js";
 
 export async function bootWorkbench(options = {}) {
   const doc = options.document || (typeof document !== "undefined" ? document : null);
@@ -127,10 +122,4 @@ export async function bootWorkbench(options = {}) {
   return { player, view, diagnostics, boot, audioLifecycle, handoff };
 }
 
-export {
-  bootWorkbench as initWorkbench,
-  cancelViewerSmoothScroll,
-  createWorkbenchView,
-  scrollToSourceLine,
-  smoothScrollSourceViewer,
-};
+export { bootWorkbench as initWorkbench, createWorkbenchView };

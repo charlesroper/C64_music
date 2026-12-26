@@ -7,6 +7,7 @@ import { createC64ScreenRenderer } from "./c64_screen.js";
 import { createHelpPopover } from "./help_popover.js";
 import { renderMarkdownToHtml } from "./markdown.js";
 import { AUDIO_MODE_DEFAULT, getSessionSourceFile, resolveLatencyHint } from "./player_engine.js";
+import { createSourceViewer } from "./source_viewer.js";
 import { GAME_FILES } from "./tracks_catalog.js";
 
 const NOTE_NAMES = ["C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-"];
@@ -34,135 +35,6 @@ const nowMs = () =>
   typeof performance !== "undefined" && typeof performance.now === "function"
     ? performance.now()
     : Date.now();
-
-export function escapeHtml(str) {
-  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-export function formatAsmLineHtml(rawLine) {
-  const semi = rawLine.indexOf(";");
-  const codePart = semi >= 0 ? rawLine.slice(0, semi) : rawLine;
-  const commentPart = semi >= 0 ? rawLine.slice(semi) : "";
-
-  let formattedCode = escapeHtml(codePart);
-  if (codePart.length > 0 && !/\s/.test(codePart[0])) {
-    formattedCode = formattedCode.replace(/^(\S+)/, '<span class="sourceViewer-label">$1</span>');
-  }
-  formattedCode = formattedCode.replace(
-    /\b(ORG|EQU|DFB|DFW|DFL|DFH|DFS|DFM|ENT|INC)\b/g,
-    '<span class="sourceViewer-directive">$1</span>',
-  );
-
-  const formattedComment = commentPart
-    ? `<span class="sourceViewer-comment">${escapeHtml(commentPart)}</span>`
-    : "";
-
-  return formattedCode + formattedComment;
-}
-
-let viewerScrollRaf = null;
-
-export function cancelViewerSmoothScroll() {
-  if (viewerScrollRaf) {
-    if (typeof cancelAnimationFrame === "function") {
-      cancelAnimationFrame(viewerScrollRaf);
-    } else {
-      clearTimeout(viewerScrollRaf);
-    }
-    viewerScrollRaf = null;
-  }
-}
-
-export function smoothScrollSourceViewer(viewer, targetTop, { instant = false } = {}) {
-  cancelViewerSmoothScroll();
-
-  if (instant) {
-    viewer.scrollTop = targetTop;
-    return;
-  }
-
-  const startTop = viewer.scrollTop || 0;
-  const distance = targetTop - startTop;
-  const absDist = Math.abs(distance);
-  if (absDist < 2) return;
-
-  // Adaptive duration:
-  // - Small note steps (<= 120px, 1 to 6 lines): 90ms easeOutCubic (keeps pace with 16th notes).
-  // - Medium routine leaps (121px to 500px): 130ms.
-  // - Long jumps (> 500px, cross-routine or loop returns):
-  //   Pre-position within 40px of target and ease the final 40px in 70ms so the viewer
-  //   never lags or spends half a second scrolling past hundreds of lines.
-  let start = startTop;
-  let dist = distance;
-  let duration = 90;
-
-  if (absDist > 500) {
-    start = targetTop - Math.sign(distance) * 40;
-    dist = targetTop - start;
-    duration = 70;
-    viewer.scrollTop = start;
-  } else if (absDist > 120) {
-    duration = 130;
-  }
-
-  const startTime = nowMs();
-
-  const reqRaf =
-    typeof requestAnimationFrame === "function"
-      ? requestAnimationFrame
-      : (cb) => setTimeout(() => cb(nowMs()), 16);
-
-  function step(now) {
-    const currentNow = typeof now === "number" && now > 0 ? now : nowMs();
-    const elapsed = currentNow - startTime;
-    const progress = Math.min(1, Math.max(0, elapsed / duration));
-    const ease = 1 - (1 - progress) ** 3;
-    viewer.scrollTop = Math.round(start + dist * ease);
-
-    if (progress < 1) {
-      viewerScrollRaf = reqRaf(step);
-    } else {
-      viewerScrollRaf = null;
-    }
-  }
-
-  viewerScrollRaf = reqRaf(step);
-}
-
-export function scrollToSourceLine(
-  lineNo,
-  { revealMobilePanel = false, instant = false, doc = null, getEl = null } = {},
-) {
-  const documentObj = doc || (typeof document !== "undefined" ? document : null);
-  const findEl = getEl || ((id) => documentObj?.getElementById(id));
-  if (revealMobilePanel) {
-    const grid = findEl("workbench-grid");
-    const currentView = grid?.dataset ? grid.dataset.mobileView : "all";
-    if (currentView && currentView !== "all" && currentView !== "asm") {
-      if (grid) grid.dataset.mobileView = "asm";
-      documentObj?.querySelectorAll?.("[data-mobile-tab]")?.forEach((btn) => {
-        btn.classList.toggle("button-isActive", btn.dataset.mobileTab === "asm");
-      });
-    }
-  }
-  const el = findEl(`asm-L${lineNo}`);
-  const viewer = findEl("source-viewer");
-  if (el && viewer && viewer.clientHeight > 0) {
-    let top = typeof el.offsetTop === "number" ? el.offsetTop : 0;
-    let curr = el.offsetParent;
-    while (curr && curr !== viewer && curr !== documentObj?.body && curr != null) {
-      top += curr.offsetTop;
-      curr = curr.offsetParent;
-    }
-    const targetTop = Math.max(
-      0,
-      Math.round(top - viewer.clientHeight / 2 + (el.clientHeight || 18) / 2),
-    );
-    smoothScrollSourceViewer(viewer, targetTop, { instant });
-  } else if (el && typeof el.scrollIntoView === "function") {
-    el.scrollIntoView({ block: "center", behavior: instant ? "auto" : "smooth" });
-  }
-}
 
 export function createDomRegistry(doc, customElements) {
   const cache = new Map();
@@ -208,7 +80,6 @@ export function createWorkbenchView({
     activeGameId: "wizball.asm",
     activeTrackId: "wiz-title",
     currentSession: null,
-    currentSourceFile: "wizball.asm",
     activeFilter: "all",
 
     sidModel8580: false,
@@ -220,17 +91,16 @@ export function createWorkbenchView({
 
     muteMask: 0,
     soloVoice: -1,
-
-    followPc: false,
-    followVoice: 0,
-    lastFollowedLine: 0,
-    lastFollowedVoiceCls: null,
-    isEditingSource: false,
-    isEditorDirty: false,
-    prevHighlightedLines: [],
-    sourceHtmlCache: new Map(),
-    sourceRowCache: new Map(),
   };
+
+  const sourceViewer = createSourceViewer({
+    document: doc,
+    getEl,
+    getPlayer: () => state.player,
+    getSession: () => state.currentSession,
+    getActiveGameId: () => state.activeGameId,
+    onTrackRestart: () => selectGameAndTrack(state.activeGameId, state.activeTrackId, true),
+  });
 
   if (typeof window !== "undefined") {
     window.__workbenchState = state;
@@ -795,108 +665,6 @@ export function createWorkbenchView({
     lastSidRegs.fill(-1);
   }
 
-  function isLegendVoiceEnabled(session, voice) {
-    if (voice === "seq") return Boolean(session?.drum?.available);
-    if (!session) return true;
-    const pcSyms = session.pcSymbols || session.game?.architecture?.pcSymbols;
-    if (!Array.isArray(pcSyms)) return true;
-    return Boolean(pcSyms[voice]);
-  }
-
-  function syncLegendChips() {
-    const session = state.currentSession || state.player?.getSession();
-    const chips = doc.querySelectorAll ? Array.from(doc.querySelectorAll(".voiceLegend-chip")) : [];
-    if (chips.length === 0) return;
-
-    if (!isLegendVoiceEnabled(session, state.followVoice)) {
-      const fallback = [0, 1, 2, "seq"].find((v) => isLegendVoiceEnabled(session, v)) ?? 0;
-      state.followVoice = fallback;
-      state.lastFollowedLine = 0;
-      state.lastFollowedVoiceCls = null;
-      if (state.currentSession) {
-        const targetFile = getSessionSourceFile(state.currentSession, fallback);
-        if (state.currentSourceFile !== targetFile) {
-          renderSource(targetFile);
-        }
-      }
-    }
-
-    for (const chip of chips) {
-      const voiceAttr = chip.dataset.voice;
-      const voice = voiceAttr === "seq" ? "seq" : parseInt(voiceAttr, 10);
-      const enabled = isLegendVoiceEnabled(session, voice);
-      const selected = enabled && state.followVoice === voice;
-      const following = selected && state.followPc;
-
-      chip.classList.toggle("voiceLegend-chip-isDisabled", !enabled);
-      chip.classList.toggle("voiceLegend-chip-isSelected", selected);
-      chip.classList.toggle("voiceLegend-chip-isFollowed", following);
-      const dot = chip.querySelector?.(".voiceLegend-dot");
-      if (dot?.classList) {
-        dot.classList.toggle("voiceLegend-dot-isDisabled", !enabled);
-        dot.classList.toggle("voiceLegend-dot-isFollowed", following);
-      }
-      chip.disabled = !enabled;
-      if (chip.setAttribute) {
-        chip.setAttribute("aria-pressed", following ? "true" : "false");
-      }
-
-      chip.title =
-        voice === "seq"
-          ? enabled
-            ? "Follow drum sequencer (seqPC)"
-            : "No drum sequencer in this song"
-          : enabled
-            ? `Follow voice ${voice + 1} (PC${voice})`
-            : `Voice ${voice + 1} source pointer unavailable in this song`;
-    }
-
-    const chkFollow = getEl("chk-follow-pc");
-    if (chkFollow) {
-      chkFollow.checked = state.followPc;
-    }
-  }
-
-  function voiceLineClass(voice) {
-    return voice === "seq" ? "sourceViewer-line-isVoiceSeq" : `sourceViewer-line-isVoice${voice}`;
-  }
-
-  function applyFollowChange(nextVoice, nextFollow) {
-    state.followVoice = nextVoice;
-    state.followPc = Boolean(nextFollow);
-    state.lastFollowedLine = 0;
-
-    let fileChanged = false;
-    if (state.currentSession) {
-      const targetFile = getSessionSourceFile(state.currentSession, nextVoice);
-      if (state.currentSourceFile !== targetFile) {
-        renderSource(targetFile);
-        fileChanged = true;
-      }
-    }
-
-    syncLegendChips();
-
-    if (fileChanged) {
-      state.prevHighlightedLines = [];
-      state.lastFollowedVoiceCls = null;
-      return;
-    }
-
-    if (state.prevHighlightedLines && state.prevHighlightedLines.length > 0) {
-      updateLiveSourceHighlights(state.prevHighlightedLines);
-    }
-
-    if (state.followPc && state.player?.getState().isPlaying && state.prevHighlightedLines) {
-      const targetCls = voiceLineClass(nextVoice);
-      const targetLine = state.prevHighlightedLines.find((al) => al.cls === targetCls);
-      if (targetLine) {
-        state.lastFollowedLine = targetLine.lineNo;
-        scrollFollowLine(targetLine.lineNo);
-      }
-    }
-  }
-
   function renderHudGuideOverlay() {
     const overlay = getEl("hud-guide-overlay");
     if (!overlay) return;
@@ -961,81 +729,15 @@ export function createWorkbenchView({
   }
 
   function renderSource(gameId, _options = {}) {
-    if (!state.player) return;
-    const asm = state.player.getAssembled(gameId);
-    if (!asm) return;
-
-    state.currentSourceFile = gameId;
-
-    const titleEl = getEl("source-file-name");
-    if (titleEl) {
-      titleEl.textContent = gameId;
-    }
-    const statsEl = getEl("source-stats");
-    if (statsEl) {
-      statsEl.textContent = `${asm.rawLines.length} lines | ${Object.keys(asm.symbols).length} symbols`;
-    }
-
-    const symSelect = getEl("select-symbol-jump");
-    if (symSelect) {
-      symSelect.innerHTML = `<option value="">Jump to symbol or label (${Object.keys(asm.symbols).length})...</option>`;
-      const sortedSyms = Object.entries(asm.symbols)
-        .filter(([k]) => !/^N\d\d$/.test(k))
-        .sort((a, b) => a[0].localeCompare(b[0]));
-
-      for (const [name, val] of sortedSyms) {
-        const opt = doc.createElement("option");
-        opt.value = name;
-        opt.textContent = `${name} ($${(val & 0xffff).toString(16).toUpperCase().padStart(4, "0")})`;
-        symSelect.appendChild(opt);
-      }
-    }
-
-    const viewer = getEl("source-viewer");
-    if (viewer) {
-      let cached = state.sourceRowCache.get(gameId);
-      if (!cached) {
-        const rows = [];
-        let html = "";
-        for (let i = 0; i < asm.rawLines.length; i++) {
-          const lineNo = i + 1;
-          const addr = asm.lineAddresses[lineNo];
-          const addrHex =
-            addr !== undefined && addr >= 0
-              ? `$${addr.toString(16).toUpperCase().padStart(4, "0")}`
-              : "";
-
-          const rowHtml = `<span class="sourceViewer-lineNum">${lineNo}</span><span class="sourceViewer-lineAddr">${addrHex}</span><span class="sourceViewer-lineCode">${formatAsmLineHtml(asm.rawLines[i])}</span>`;
-          html += `<div class="sourceViewer-line" id="asm-L${lineNo}">${rowHtml}</div>`;
-
-          const row = doc.createElement("div");
-          row.className = "sourceViewer-line";
-          row.id = `asm-L${lineNo}`;
-          row.innerHTML = rowHtml;
-          rows.push(row);
-        }
-        cached = { rows, html };
-        state.sourceRowCache.set(gameId, cached);
-        state.sourceHtmlCache.set(gameId, html);
-      }
-      viewer.innerHTML = "";
-      for (const r of cached.rows) {
-        viewer.appendChild(r);
-      }
-    }
-
-    const editor = getEl("source-editor");
-    if (editor && !state.isEditingSource && !state.isEditorDirty) {
-      editor.value = state.player.getRawSource(gameId);
-    }
-    state.prevHighlightedLines = [];
+    sourceViewer.renderSource(gameId);
   }
 
   function renderTelemetry(tel) {
     if (!tel) return;
     const session = state.currentSession || state.player?.getSession();
     const ram = tel.ram;
-    const currentFile = state.currentSourceFile || (session ? session.sourceFile : null);
+    const currentFile =
+      sourceViewer.getCurrentSourceFile() || (session ? session.sourceFile : null);
     const currentAsm = state.player && currentFile ? state.player.getAssembled(currentFile) : null;
     const d = getDom();
 
@@ -1236,51 +938,7 @@ export function createWorkbenchView({
       d.seqPc.textContent = "DRUM: ----";
     }
 
-    updateLiveSourceHighlights(activeLines);
-  }
-
-  function updateLiveSourceHighlights(activeLines) {
-    const followedCls =
-      state.followPc && activeLines.length > 0 ? voiceLineClass(state.followVoice) : null;
-
-    const prevLines = state.prevHighlightedLines || [];
-    const linesUnchanged =
-      prevLines.length === activeLines.length &&
-      state.lastFollowedVoiceCls === followedCls &&
-      prevLines.every((p, idx) => {
-        const c = activeLines[idx];
-        return c && p.lineNo === c.lineNo && p.cls === c.cls;
-      });
-
-    if (!linesUnchanged) {
-      for (const prev of prevLines) {
-        const el = getEl(`asm-L${prev.lineNo}`);
-        if (el) {
-          el.classList.remove(prev.cls);
-          el.classList.remove("sourceViewer-line-isFollowed");
-        }
-      }
-      for (const curr of activeLines) {
-        const el = getEl(`asm-L${curr.lineNo}`);
-        if (el) {
-          el.classList.add(curr.cls);
-          if (followedCls && curr.cls === followedCls) {
-            el.classList.add("sourceViewer-line-isFollowed");
-          }
-        }
-      }
-      state.prevHighlightedLines = activeLines;
-      state.lastFollowedVoiceCls = followedCls;
-    }
-
-    if (state.followPc && activeLines.length > 0 && state.player?.getState().isPlaying) {
-      const targetCls = voiceLineClass(state.followVoice);
-      const targetLine = activeLines.find((al) => al.cls === targetCls);
-      if (targetLine && targetLine.lineNo !== state.lastFollowedLine) {
-        state.lastFollowedLine = targetLine.lineNo;
-        scrollFollowLine(targetLine.lineNo);
-      }
-    }
+    sourceViewer.updateLiveSourceHighlights(activeLines);
   }
 
   function setPlaying(playing) {
@@ -1326,11 +984,15 @@ export function createWorkbenchView({
     renderTrackList();
     renderGameMetaCard(game);
 
-    const targetFile = getSessionSourceFile(session, state.followVoice);
+    const targetFile = getSessionSourceFile(session, sourceViewer.getFollowVoice());
     const viewer = getEl("source-viewer");
     const viewerEmpty = !viewer || (viewer.children && viewer.children.length === 0);
 
-    if (prevGameId !== game.id || state.currentSourceFile !== targetFile || viewerEmpty) {
+    if (
+      prevGameId !== game.id ||
+      sourceViewer.getCurrentSourceFile() !== targetFile ||
+      viewerEmpty
+    ) {
       renderSource(targetFile);
     }
 
@@ -1350,7 +1012,7 @@ export function createWorkbenchView({
     }
 
     renderHudGuideOverlay();
-    syncLegendChips();
+    sourceViewer.syncLegendChips();
   }
 
   function selectGameAndTrack(gameId, trackId, autoPlay = true) {
@@ -1375,7 +1037,7 @@ export function createWorkbenchView({
       state.latencyHint = resolveLatencyHint(playerMode);
       syncLatencyMode();
     }
-    syncLegendChips();
+    sourceViewer.syncLegendChips();
     renderGameList();
   }
 
@@ -1395,10 +1057,6 @@ export function createWorkbenchView({
     if (chkLatency) chkLatency.checked = interactive;
     const valueEl = getEl("latency-mode-value");
     if (valueEl) valueEl.textContent = interactive ? "INTERACTIVE" : "PLAYBACK";
-  }
-
-  function scrollFollowLine(lineNo) {
-    scrollToSourceLine(lineNo, { doc, getEl });
   }
 
   function setAssets(newAssets) {
@@ -1622,54 +1280,8 @@ export function createWorkbenchView({
       });
     });
 
-    ["v0-pc", "v1-pc", "v2-pc", "seq-pc"].forEach((id) => {
-      const pcEl = getEl(id);
-      if (pcEl) {
-        addListener(pcEl, "click", (e) => {
-          if (state.currentSession) {
-            const voice = id === "seq-pc" ? "seq" : parseInt(id.slice(1, 2), 10);
-            const targetFile = getSessionSourceFile(state.currentSession, voice);
-            if (state.currentSourceFile !== targetFile) {
-              renderSource(targetFile);
-            }
-          }
-          const ln = parseInt(e.currentTarget.dataset.line || "0", 10);
-          if (ln > 0) scrollToSourceLine(ln, { revealMobilePanel: true, doc, getEl });
-        });
-      }
-    });
-
-    const chips = doc.querySelectorAll ? doc.querySelectorAll(".voiceLegend-chip") : [];
-    chips.forEach((chip) => {
-      addListener(chip, "click", (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (e?.stopPropagation) e.stopPropagation();
-        const voiceAttr = chip.dataset.voice;
-        const voice = voiceAttr === "seq" ? "seq" : parseInt(voiceAttr, 10);
-        const session = state.currentSession || state.player?.getSession();
-        if (
-          chip.disabled ||
-          chip.classList.contains("voiceLegend-chip-isDisabled") ||
-          !isLegendVoiceEnabled(session, voice)
-        ) {
-          return;
-        }
-        const nextFollow = state.followVoice === voice ? !state.followPc : true;
-        applyFollowChange(voice, nextFollow);
-      });
-    });
-
-    const chkFollow = getEl("chk-follow-pc");
-    if (chkFollow) {
-      addListener(chkFollow, "change", (e) => {
-        applyFollowChange(state.followVoice, Boolean(e.target.checked));
-      });
-    }
-
     const syncUiControls = () => {
-      const chkF = getEl("chk-follow-pc");
-      if (chkF) state.followPc = chkF.checked;
-      syncLegendChips();
+      sourceViewer.syncLegendChips();
 
       const chkH = getEl("chk-hud-overlay");
       const hudOverlay = getEl("hud-guide-overlay");
@@ -1691,122 +1303,6 @@ export function createWorkbenchView({
       }
     };
     syncUiControls();
-
-    const symSelect = getEl("select-symbol-jump");
-    if (symSelect) {
-      addListener(symSelect, "change", (e) => {
-        const symName = e.target.value;
-        if (!symName || !state.player) return;
-        const currentFile = state.currentSourceFile || state.activeGameId;
-        const asm = state.player.getAssembled(currentFile);
-        if (!asm?.sourceIndex) return;
-        const lineNo = asm.sourceIndex.lineForSymbol(symName);
-        if (lineNo > 0) scrollToSourceLine(lineNo, { doc, getEl });
-      });
-    }
-
-    const searchInput = getEl("input-source-search");
-    if (searchInput) {
-      addListener(searchInput, "input", (e) => {
-        const q = e.target.value;
-        if (!state.player) return;
-        const currentFile = state.currentSourceFile || state.activeGameId;
-        const asm = state.player.getAssembled(currentFile);
-        if (!asm?.sourceIndex) return;
-        const searchMatches = doc.querySelectorAll
-          ? doc.querySelectorAll(".sourceViewer-line-isSearchMatch")
-          : [];
-        searchMatches.forEach((el) => {
-          el.classList.remove("sourceViewer-line-isSearchMatch");
-        });
-        const matchedLines = asm.sourceIndex.findLines(q);
-        for (const lineNo of matchedLines) {
-          const el = getEl(`asm-L${lineNo}`);
-          if (el) el.classList.add("sourceViewer-line-isSearchMatch");
-        }
-        if (matchedLines.length > 0) {
-          scrollToSourceLine(matchedLines[0], { doc, getEl });
-        }
-      });
-    }
-
-    const btnToggleEdit = getEl("btn-toggle-edit");
-    const btnReassemble = getEl("btn-reassemble");
-    const viewerEl = getEl("source-viewer");
-    const editorEl = getEl("source-editor");
-    const recoveryEl = getEl("asm-compile-recovery");
-    let hasAssemblyError = false;
-
-    const setEditorOpen = (isOpen) => {
-      state.isEditingSource = isOpen;
-      viewerEl.classList.toggle("hidden", isOpen);
-      editorEl.classList.toggle("hidden", !isOpen);
-      btnReassemble.classList.toggle("hidden", !isOpen);
-      if (recoveryEl) {
-        recoveryEl.classList.toggle("hidden", !isOpen || !hasAssemblyError);
-      }
-      btnToggleEdit.textContent = isOpen ? "View source" : "Edit source";
-      btnToggleEdit.title = isOpen
-        ? "Show the read-only source"
-        : "Edit .asm source and re-assemble in browser";
-    };
-
-    if (viewerEl) {
-      addListener(viewerEl, "pointerdown", cancelViewerSmoothScroll, { passive: true });
-      addListener(viewerEl, "touchstart", cancelViewerSmoothScroll, { passive: true });
-      addListener(viewerEl, "wheel", cancelViewerSmoothScroll, { passive: true });
-    }
-
-    if (editorEl) {
-      addListener(editorEl, "input", () => {
-        state.isEditorDirty = true;
-      });
-    }
-
-    if (btnToggleEdit && viewerEl && editorEl && btnReassemble) {
-      addListener(btnToggleEdit, "click", () => {
-        setEditorOpen(!state.isEditingSource);
-      });
-    }
-
-    if (btnReassemble && viewerEl && editorEl && btnToggleEdit) {
-      addListener(btnReassemble, "click", () => {
-        if (!state.player) return;
-        const fileToUpdate = state.currentSourceFile || state.activeGameId;
-        const editedText = editorEl.value;
-        const badgeEl = getEl("asm-compile-badge");
-        const stateEl = getEl("asm-compile-state");
-        const detailEl = getEl("asm-compile-detail");
-        try {
-          state.player.updateSource(fileToUpdate, editedText);
-          state.sourceHtmlCache.delete(fileToUpdate);
-          state.sourceRowCache.delete(fileToUpdate);
-        } catch (err) {
-          hasAssemblyError = true;
-          if (badgeEl) badgeEl.classList.add("panel-badge-isError");
-          if (stateEl) stateEl.textContent = "Assembly failed:";
-          if (detailEl) detailEl.textContent = ` ${err.message || String(err)}`;
-          if (recoveryEl) {
-            recoveryEl.textContent = "Fix the source, then select Assemble and run.";
-            recoveryEl.classList.remove("hidden");
-          }
-          return;
-        }
-
-        hasAssemblyError = false;
-        state.isEditorDirty = false;
-        if (badgeEl) badgeEl.classList.remove("panel-badge-isError");
-        if (stateEl) stateEl.textContent = "Assembled and playing";
-        if (detailEl) detailEl.textContent = "";
-        if (recoveryEl) {
-          recoveryEl.textContent = "";
-        }
-
-        setEditorOpen(false);
-        renderSource(fileToUpdate);
-        selectGameAndTrack(state.activeGameId, state.activeTrackId, true);
-      });
-    }
 
     const directivesModal = getEl("directives-modal");
     const btnDirectives = getEl("btn-directives-modal");
@@ -1962,7 +1458,7 @@ export function createWorkbenchView({
   renderKeypadButtons();
   renderSidHexStripSkeleton();
   renderHudGuideOverlay();
-  syncLegendChips();
+  sourceViewer.syncLegendChips();
 
   if (state.directivesText) {
     const dirPre = getEl("directives-pre");
@@ -2119,7 +1615,7 @@ export function createWorkbenchView({
       win.cancelAnimationFrame(rafId);
       rafId = null;
     }
-    cancelViewerSmoothScroll();
+    sourceViewer.destroy();
     for (const { target, type, fn, opts } of attachedListeners) {
       if (target && typeof target.removeEventListener === "function") {
         target.removeEventListener(type, fn, opts);

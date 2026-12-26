@@ -2930,7 +2930,7 @@ OSCILLATE EQU (1 - (L1 AND 1)) * $04B0 + $0050
   });
 });
 
-test("switching away from a game and back reuses cached source viewer HTML", async () => {
+test("switching away from a game and back reuses cached source viewer rows", () => {
   const harness = createBrowserHarness({ hardwareSampleRate: 44100 });
   const player = createFakePlayer();
   const view = createWorkbenchView({
@@ -2941,28 +2941,23 @@ test("switching away from a game and back reuses cached source viewer HTML", asy
   view.selectGameAndTrack("wizball.asm", "wiz-title", false);
 
   try {
-    // 1. Initial boot caches wizball.asm rendered HTML
-    const state = globalThis.__workbenchState;
-    assert.ok(state, "Expected global workbench state");
-    assert.ok(state.sourceHtmlCache.has("wizball.asm"), "wizball.asm HTML must be cached");
-    const wizHtml = state.sourceHtmlCache.get("wizball.asm");
-    assert.ok(wizHtml.length > 1000);
+    const viewerEl = harness.elementsById.get("source-viewer");
+    const wizFirstRow = viewerEl.children[0];
+    assert.ok(wizFirstRow, "wizball.asm must render source viewer rows");
 
-    // 2. Switching to greenberet.asm caches greenberet HTML
     const gameList = harness.elementsById.get("game-list");
     const gbItem = gameList.children.find((c) => c.innerHTML?.includes("greenberet.asm"));
     assert.ok(gbItem, "greenberet item in game-list");
     gbItem.click();
-    assert.ok(state.sourceHtmlCache.has("greenberet.asm"), "greenberet.asm HTML must be cached");
+    assert.notEqual(viewerEl.children[0], wizFirstRow);
 
-    // 3. Switching back to wizball.asm reuses exact cached HTML reference
     const wizItem = gameList.children.find((c) => c.innerHTML?.includes("wizball.asm"));
     assert.ok(wizItem, "wizball item in game-list");
     wizItem.click();
     assert.equal(
-      state.sourceHtmlCache.get("wizball.asm"),
-      wizHtml,
-      "Switching back must reuse the cached HTML string",
+      viewerEl.children[0],
+      wizFirstRow,
+      "Switching back must reuse the cached source viewer row node",
     );
   } finally {
     view.destroy();
