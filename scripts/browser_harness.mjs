@@ -14,6 +14,7 @@ export const MIME_TYPES = {
   ".mjs": "text/javascript",
   ".txt": "text/plain",
   ".wasm": "application/wasm",
+  ".woff2": "font/woff2",
 };
 
 /** Create a static HTTP server confined to `root` for local browser checks. */

@@ -302,6 +302,19 @@ export function createBrowserHarness({
           this._ctx2d = {
             canvas: this,
             createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+            createLinearGradient: (x0, y0, x1, y1) => {
+              const stops = [];
+              return {
+                x0,
+                y0,
+                x1,
+                y1,
+                stops,
+                addColorStop(offset, color) {
+                  stops.push([offset, color]);
+                },
+              };
+            },
             putImageData: () => {},
             fillRect: () => {},
             beginPath: () => {},

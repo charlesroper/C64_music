@@ -165,6 +165,109 @@ test("Workbench View takes Audio Mode from the player and leaves storage to it",
   }
 });
 
+test("Winamp Edition toggle switches the theme class, label, and oscilloscope palette", () => {
+  const harness = createBrowserHarness({ hardwareSampleRate: 44100 });
+  try {
+    const fakeScope = new Float32Array(4 * 512);
+    const fakePlayer = createFakePlayer({
+      telemetry: {
+        frameCount: 1,
+        sidRegs: new Uint8Array(25),
+        voices: [
+          { freq: 0, pw: 0, ctrl: 0, ad: 0, sr: 0, env: 0 },
+          { freq: 0, pw: 0, ctrl: 0, ad: 0, sr: 0, env: 0 },
+          { freq: 0, pw: 0, ctrl: 0, ad: 0, sr: 0, env: 0 },
+        ],
+        filter: { fc: 0, res: 0, mode: 0, vol: 15 },
+        screenRam: new Uint8Array(1000),
+        colorRam: new Uint8Array(1000),
+        borderRaster: new Uint8Array(312),
+        ram: new Uint8Array(65536),
+        scopeData: fakeScope,
+      },
+    });
+    const view = createWorkbenchView({
+      document: globalThis.document,
+      elements: harness.elementsById,
+      player: fakePlayer,
+    });
+    const button = harness.elementsById.get("btn-winamp-theme");
+    const label = harness.elementsById.get("winamp-theme-label");
+    const menuTrigger = harness.elementsById.get("btn-topbar-menu");
+    const menuPanel = harness.elementsById.get("topbar-menu-panel");
+    const grid = harness.elementsById.get("workbench-grid");
+    const bodyClassList = globalThis.document.body.classList;
+    const scopeCtx = harness.elementsById.get("scope-v0").getContext("2d");
+
+    let gradientCount = 0;
+    const origCreateGrad = scopeCtx.createLinearGradient.bind(scopeCtx);
+    scopeCtx.createLinearGradient = (...args) => {
+      gradientCount++;
+      return origCreateGrad(...args);
+    };
+
+    // Simulate mobile Tunes tab hidden from monitor while paused
+    grid.dataset.mobileView = "tunes";
+
+    assert.equal(menuTrigger.getAttribute("aria-expanded"), "false");
+    assert.equal(menuPanel.hidden, true);
+    menuTrigger.click();
+    assert.equal(menuTrigger.getAttribute("aria-expanded"), "true");
+    assert.equal(menuPanel.hidden, false);
+
+    assert.equal(label.textContent, "Llama's ass edition");
+    assert.equal(button.getAttribute("aria-pressed"), "false");
+    assert.equal(bodyClassList.contains("winampTheme"), false);
+
+    button.click();
+    assert.equal(menuTrigger.getAttribute("aria-expanded"), "false");
+    assert.equal(menuPanel.hidden, true);
+    assert.equal(
+      globalThis.document.activeElement,
+      menuTrigger,
+      "Non-modal menu toggle must return keyboard focus to the menu button",
+    );
+    assert.equal(label.textContent, "Galway 2664 edition");
+    assert.equal(button.getAttribute("aria-pressed"), "true");
+    assert.equal(bodyClassList.contains("winampTheme"), true);
+    assert.equal(
+      scopeCtx.fillStyle,
+      "#000000",
+      "Scopes must repaint even when toggled on a non-monitor mobile tab",
+    );
+    assert.ok(
+      scopeCtx.strokeStyle && Array.isArray(scopeCtx.strokeStyle.stops),
+      "Winamp Edition must repaint oscilloscope traces with a spectrum gradient",
+    );
+    assert.equal(scopeCtx.strokeStyle.stops[0][1], "#ff2200");
+    assert.equal(scopeCtx.strokeStyle.stops[scopeCtx.strokeStyle.stops.length - 1][1], "#00ff00");
+    const afterFirstPaint = gradientCount;
+
+    // Subsequent Winamp frames at the same canvas height must reuse cached gradients
+    button.click();
+    button.click();
+    assert.equal(
+      gradientCount,
+      afterFirstPaint,
+      "Winamp oscilloscope gradients must be cached per canvas height",
+    );
+
+    button.click();
+    assert.equal(label.textContent, "Llama's ass edition");
+    assert.equal(button.getAttribute("aria-pressed"), "false");
+    assert.equal(bodyClassList.contains("winampTheme"), false);
+    assert.equal(scopeCtx.fillStyle, "#080b11");
+
+    button.click();
+    view.destroy();
+    assert.equal(label.textContent, "Llama's ass edition");
+    assert.equal(button.getAttribute("aria-pressed"), "false");
+    assert.equal(bodyClassList.contains("winampTheme"), false);
+  } finally {
+    harness.restoreGlobals();
+  }
+});
+
 test("SID and audio mode switches apply options", () => {
   const harness = createBrowserHarness({ hardwareSampleRate: 44100 });
   try {
@@ -435,7 +538,8 @@ test("Workbench View uses action labels, sentence case and accessible names", ()
 
   const ffwd = buttonHtml("btn-ffwd");
   assert.match(ffwd, /title="Fast-forward 4x"/);
-  assert.match(plainText(ffwd), /Fast-forward 4x$/);
+  assert.match(ffwd, /aria-label="Fast-forward 4x"/);
+  assert.match(plainText(ffwd), /4x$/);
 
   for (const label of ["HUD row guide", "CRT scanlines", "Follow voice"]) {
     assert.ok(
@@ -871,6 +975,24 @@ test("help panels position near the trigger and clear inline position on phones"
     assert.equal(panel.style.left, "", "Phone layout must use the CSS bottom sheet");
     assert.equal(panel.style.top, "");
     assert.equal(panel.style.transform, "");
+
+    const menuTrigger = harness.elementsById.get("btn-topbar-menu");
+    const menuPanel = harness.elementsById.get("topbar-menu-panel");
+    menuTrigger.getBoundingClientRect = () => ({
+      left: 346,
+      right: 380,
+      top: 6,
+      bottom: 40,
+      width: 34,
+      height: 34,
+    });
+    menuPanel.width = 248;
+    menuPanel.height = 190;
+    menuTrigger.click();
+    assert.equal(menuPanel.style.left, "132px", "Mobile menu must anchor below trigger right edge");
+    assert.equal(menuPanel.style.top, "46px", "Mobile menu must sit directly below the trigger");
+    assert.equal(menuPanel.style.bottom, "auto", "Mobile menu must not drop to a bottom sheet");
+    assert.equal(menuPanel.style.transform, "none");
 
     view.destroy();
   } finally {
@@ -2057,22 +2179,28 @@ test("bootWorkbench waits for AudioWorklet telemetry frameCount > 0 and renders 
   }
 });
 
-test("CalVer version number appears immediately after the title of the app", async () => {
+test("CalVer version number appears inline after the intro sentence", async () => {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 
-  // Brand title contains Galway 2664 logo with accessible text and topBar-version badge
-  const match = html.match(/<div class="topBar-title">([\s\S]*?)<\/div>/);
-  assert.ok(match, "index.html must contain topBar-title");
+  // Brand title keeps logo + accent; subtitle ends inline with #app-version
+  const titleMatch = html.match(/<div class="topBar-title">([\s\S]*?)<\/div>/);
+  const subtitleMatch = html.match(/<div class="topBar-subtitle">([\s\S]*?)<\/div>/);
+  assert.ok(titleMatch, "index.html must contain topBar-title");
+  assert.ok(subtitleMatch, "index.html must contain topBar-subtitle");
 
-  const titleContent = match[1];
   assert.match(
-    titleContent,
-    /<span[^>]*class="topBar-logo"[^>]*role="(?:img|button)"[^>]*aria-label="Galway 2664"[\s\S]*?<span class="srOnly">Galway 2664<\/span>[\s\S]*?<\/span>[\s\S]*?<span class="topBar-accent c64Caps">\/\/ Ocean 6502-SID workbench<\/span>[\s\S]*?<span class="topBar-version" id="app-version">v([0-9]{4}\.[0-9]{2}\.[0-9]{2}(?:\.[0-9]+)?)<\/span>/,
-    "Version badge must be placed immediately after the app title",
+    titleMatch[1],
+    /<span[^>]*class="topBar-logo"[^>]*role="(?:img|button)"[^>]*aria-label="Galway 2664"[\s\S]*?<span class="srOnly">Galway 2664<\/span>[\s\S]*?<\/span>[\s\S]*?<span class="topBar-accent c64Caps">\/\/ Ocean 6502-SID workbench<\/span>/,
+    "App title must keep Galway 2664 logo and workbench accent",
+  );
+  assert.match(
+    subtitleMatch[1],
+    /with a live assembler\.\s*<span class="topBar-version" id="app-version">v([0-9]{4}\.[0-9]{2}\.[0-9]{2}(?:\.[0-9]+)?)<\/span>/,
+    "Version must sit inline immediately after the intro sentence",
   );
 
-  const calver = titleContent.match(/id="app-version">v([^<]+)<\/span>/)[1];
+  const calver = subtitleMatch[1].match(/id="app-version">v([^<]+)<\/span>/)[1];
   assert.equal(pkg.version, calver, "package.json version must match CalVer in index.html");
 
   const lock = JSON.parse(fs.readFileSync(path.join(ROOT, "package-lock.json"), "utf8"));
@@ -2148,6 +2276,7 @@ test("brand header, document title and package description agree on the 1985-87 
     "Cycle-accurate MOS 6510 and 6581/8580 SID emulator for Ocean's 1985-87 C64 soundtracks, with a live assembler.";
   const renderedSubtitle = html
     .match(/<div class="topBar-subtitle">([\s\S]*?)<\/div>/)?.[1]
+    .replace(/<span[^>]*id="app-version"[^>]*>[\s\S]*?<\/span>/, "")
     .replace(/\s+/g, " ")
     .trim();
 

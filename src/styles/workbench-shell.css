@@ -202,7 +202,7 @@
       max-width: 100%;
       height: auto;
       min-height: 100dvh;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     .mobileTabs {

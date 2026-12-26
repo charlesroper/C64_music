@@ -170,3 +170,7 @@ _Avoid_: Hex strip, register bar
 **Stats for Nerds**:
 The toggleable live audio and main-thread Frame Work diagnostics overlay, grouped by context, latency, process, deadlines, telemetry, and events.
 _Avoid_: Diagnostics overlay, debug overlay, timing overlay
+
+**Winamp Edition**:
+The session-only visual mode of the **Workbench View** styled after classic Winamp 2.x without altering panel structure or layout, toggled from the top bar via the "Llama's ass edition" control and reset on reload.
+_Avoid_: Llama mode, Winamp skin, retro skin

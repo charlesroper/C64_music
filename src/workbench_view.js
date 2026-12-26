@@ -391,6 +391,54 @@ export function createWorkbenchView({
     return tags.join("+");
   }
 
+  let isWinampThemeActive = false;
+
+  function getWinampScopeGradients(cached, h) {
+    const { ctx } = cached;
+    if (typeof ctx.createLinearGradient !== "function") {
+      return { stroke: "#00ff00", fill: "rgba(0, 255, 0, 0.14)" };
+    }
+    if (cached.winampGradHeight !== h) {
+      const stroke = ctx.createLinearGradient(0, 0, 0, h);
+      stroke.addColorStop(0, "#ff2200");
+      stroke.addColorStop(0.28, "#ff8800");
+      stroke.addColorStop(0.55, "#e8e800");
+      stroke.addColorStop(0.8, "#32e632");
+      stroke.addColorStop(1, "#00ff00");
+
+      const fill = ctx.createLinearGradient(0, 0, 0, h);
+      fill.addColorStop(0, "rgba(255, 68, 0, 0.22)");
+      fill.addColorStop(0.45, "rgba(232, 232, 0, 0.16)");
+      fill.addColorStop(1, "rgba(0, 255, 0, 0.14)");
+
+      cached.winampGradHeight = h;
+      cached.winampStrokeGrad = stroke;
+      cached.winampFillGrad = fill;
+    }
+    return { stroke: cached.winampStrokeGrad, fill: cached.winampFillGrad };
+  }
+
+  function drawWinampScopeGrid(ctx, w, h) {
+    ctx.strokeStyle = "#102810";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 16; x < w; x += 16) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    ctx.moveTo(0, h * 0.25);
+    ctx.lineTo(w, h * 0.25);
+    ctx.moveTo(0, h * 0.75);
+    ctx.lineTo(w, h * 0.75);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#1c481c";
+    ctx.beginPath();
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w, h / 2);
+    ctx.stroke();
+  }
+
   function drawVoiceScope(canvasId, scopeData, chOffset, colorHex) {
     const cached = getScopeCanvas(canvasId);
     if (!cached) return;
@@ -398,15 +446,21 @@ export function createWorkbenchView({
     const w = canvas.width;
     const h = canvas.height;
 
-    ctx.fillStyle = "#080b11";
-    ctx.fillRect(0, 0, w, h);
+    if (isWinampThemeActive) {
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, w, h);
+      drawWinampScopeGrid(ctx, w, h);
+    } else {
+      ctx.fillStyle = "#080b11";
+      ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = "#161f30";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, h / 2);
-    ctx.lineTo(w, h / 2);
-    ctx.stroke();
+      ctx.strokeStyle = "#161f30";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+    }
 
     const base = chOffset * 512;
     let trigger = 0;
@@ -417,7 +471,7 @@ export function createWorkbenchView({
       }
     }
 
-    ctx.strokeStyle = colorHex;
+    ctx.strokeStyle = isWinampThemeActive ? getWinampScopeGradients(cached, h).stroke : colorHex;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     const samplesToDraw = 256;
@@ -438,14 +492,25 @@ export function createWorkbenchView({
     const w = canvas.width;
     const h = canvas.height;
 
-    ctx.fillStyle = "#080b11";
-    ctx.fillRect(0, 0, w, h);
+    if (isWinampThemeActive) {
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, w, h);
+      drawWinampScopeGrid(ctx, w, h);
+    } else {
+      ctx.fillStyle = "#080b11";
+      ctx.fillRect(0, 0, w, h);
+    }
 
     const normCutoff = Math.min(1, Math.max(0.05, fcReg / 2047));
     const resPeak = (resReg / 15) * 0.38;
 
-    ctx.fillStyle = "rgba(69, 240, 139, 0.10)";
-    ctx.strokeStyle = "rgba(69, 240, 139, 0.45)";
+    if (isWinampThemeActive) {
+      ctx.fillStyle = getWinampScopeGradients(cached, h).fill;
+      ctx.strokeStyle = "rgba(232, 232, 0, 0.55)";
+    } else {
+      ctx.fillStyle = "rgba(69, 240, 139, 0.10)";
+      ctx.strokeStyle = "rgba(69, 240, 139, 0.45)";
+    }
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(0, h);
@@ -481,7 +546,7 @@ export function createWorkbenchView({
     ctx.stroke();
 
     const base = 3 * 512;
-    ctx.strokeStyle = "#45f08b";
+    ctx.strokeStyle = isWinampThemeActive ? getWinampScopeGradients(cached, h).stroke : "#45f08b";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     for (let i = 0; i < 256; i++) {
@@ -1476,6 +1541,29 @@ export function createWorkbenchView({
       cleanups.push(() => latencyHelp.destroy());
     }
 
+    const topBarMenu = createHelpPopover({
+      document: doc,
+      trigger: getEl("btn-topbar-menu"),
+      panel: getEl("topbar-menu-panel"),
+      closeButton: getEl("topbar-menu-close"),
+      alwaysAnchor: true,
+    });
+    if (topBarMenu) {
+      cleanups.push(() => topBarMenu.destroy());
+      for (const itemId of ["btn-directives-modal", "btn-narrative-modal"]) {
+        const item = getEl(itemId);
+        if (item) {
+          addListener(item, "click", () => topBarMenu.close({ focus: false }));
+        }
+      }
+      for (const itemId of ["btn-stats-nerds", "btn-winamp-theme"]) {
+        const item = getEl(itemId);
+        if (item) {
+          addListener(item, "click", () => topBarMenu.close());
+        }
+      }
+    }
+
     const sliderDigi = getEl("slider-digi-boost");
     if (sliderDigi) {
       addListener(sliderDigi, "input", (e) => {
@@ -1806,6 +1894,39 @@ export function createWorkbenchView({
         clearInterval(intervalId);
         clearTimeout(timeoutId);
         if (sparkleTimer) clearTimeout(sparkleTimer);
+      });
+    }
+
+    const btnWinampTheme = getEl("btn-winamp-theme");
+    const winampThemeLabel = getEl("winamp-theme-label");
+    if (btnWinampTheme) {
+      const repaintScopes = () => {
+        const tel = state.player?.getTelemetry?.();
+        if (!tel?.scopeData) return;
+        const colors = ["#38e2ff", "#ff56b1", "#ffaa00"];
+        for (let v = 0; v < 3; v++) {
+          drawVoiceScope(`scope-v${v}`, tel.scopeData, v, colors[v]);
+        }
+        const flt = tel.filter;
+        drawMasterAndFilterScope(tel.scopeData, flt?.fc ?? 0, flt?.res ?? 0, flt?.mode ?? 0);
+      };
+      const syncWinampTheme = (shouldRepaintScopes = false) => {
+        doc.body?.classList?.toggle("winampTheme", isWinampThemeActive);
+        btnWinampTheme.setAttribute("aria-pressed", String(isWinampThemeActive));
+        if (winampThemeLabel) {
+          winampThemeLabel.textContent = isWinampThemeActive
+            ? "Galway 2664 edition"
+            : "Llama's ass edition";
+        }
+        if (shouldRepaintScopes) repaintScopes();
+      };
+      addListener(btnWinampTheme, "click", () => {
+        isWinampThemeActive = !isWinampThemeActive;
+        syncWinampTheme(true);
+      });
+      cleanups.push(() => {
+        isWinampThemeActive = false;
+        syncWinampTheme(false);
       });
     }
 

@@ -1,11 +1,16 @@
 #!/usr/bin/env node
-// Release gate, not a CI job: asserts font-sensitive Workbench View layout
-// across desktop, two-column and mobile viewports using real Chromium.
+// Release gate, not a CI job: asserts font-sensitive Workbench View layout,
+// lazy Winamp pixel font loading and Winamp Edition overflow checks across
+// desktop, two-column and mobile viewports using real Chromium.
 // See docs/agents/browser-verification.md and CODING_STANDARDS Rule 6.4.
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { resolveBrowserEngine } from "./browser_engines.mjs";
-import { createStaticServer, openWorkbenchPage } from "./browser_harness.mjs";
+import {
+  createStaticServer,
+  openWorkbenchPage,
+  waitForWorkbenchReady,
+} from "./browser_harness.mjs";
 
 const VIEWPORTS = [
   { width: 1440, height: 900, expectAllGamesFit: true, minMetaFit: 4 },
@@ -150,6 +155,47 @@ async function checkLeftPanel(page, viewport) {
   }
 }
 
+async function checkWinampOverflow(page, viewport) {
+  await page.evaluate(() => document.getElementById("btn-winamp-theme").click());
+  await page.waitForFunction(() => document.body.classList.contains("winampTheme"));
+  await page.evaluate(() => document.fonts.ready);
+  const metrics = await page.evaluate(() => ({
+    docWidth: document.documentElement.scrollWidth,
+    bodyWidth: document.body.scrollWidth,
+    viewportWidth: window.innerWidth,
+  }));
+  assert.ok(
+    metrics.docWidth <= metrics.viewportWidth && metrics.bodyWidth <= metrics.viewportWidth,
+    `Winamp Edition horizontal overflow at ${viewport.width}x${viewport.height}: ${JSON.stringify(metrics)}`,
+  );
+}
+
+async function checkFontLoading(context, baseUrl) {
+  const page = await context.newPage();
+  const fontRequests = [];
+  page.on("request", (request) => {
+    if (/\.woff2(?:[?#]|$)/.test(request.url())) fontRequests.push(request.url());
+  });
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(baseUrl);
+    await waitForWorkbenchReady(page);
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(fontRequests.length, 0, "Default edition must not fetch WOFF2 font files");
+
+    await page.evaluate(() => document.getElementById("btn-winamp-theme").click());
+    await page.waitForFunction(() => document.body.classList.contains("winampTheme"));
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(fontRequests.length > 0, "Winamp Edition must fetch self-hosted WOFF2 font files");
+    const loadedFaces = await page.evaluate(
+      () => [...document.fonts].filter((font) => font.status === "loaded").length,
+    );
+    assert.ok(loadedFaces > 0, "Winamp Edition must load pixel font faces");
+  } finally {
+    await page.close();
+  }
+}
+
 async function run() {
   const { path: executablePath, warning } = resolveBrowserEngine("chromium");
   if (warning) console.warn(warning);
@@ -166,11 +212,16 @@ async function run() {
 
   try {
     const context = await browser.newContext({ reducedMotion: "reduce" });
+    await checkFontLoading(context, baseUrl);
+    console.log("PASS font loading: default edition fetches no fonts, Winamp loads pixel faces.");
     for (const viewport of VIEWPORTS) {
       const page = await openWorkbenchPage(context, baseUrl, viewport);
       await checkVoiceFooterLock(page, viewport);
       await checkLeftPanel(page, viewport);
-      console.log(`PASS ${viewport.width}x${viewport.height}: layout and footer checks.`);
+      await checkWinampOverflow(page, viewport);
+      console.log(
+        `PASS ${viewport.width}x${viewport.height}: layout, footer and Winamp overflow checks.`,
+      );
       await page.close();
     }
   } finally {

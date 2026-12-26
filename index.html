@@ -27,6 +27,9 @@
     <link rel="stylesheet" href="./src/styles/source-viewer.css?v=2026.11.20.1">
     <link rel="stylesheet" href="./src/styles/sid-register-strip.css?v=2026.11.20.1">
     <link rel="stylesheet" href="./src/styles/stats-for-nerds.css?v=2026.11.20.1">
+    <link rel="stylesheet" href="./src/styles/winamp-theme.css?v=2026.11.20.1">
+    <link rel="stylesheet" href="./src/styles/winamp-panels-theme.css?v=2026.11.20.1">
+    <link rel="stylesheet" href="./src/styles/winamp-fonts.css?v=2026.11.20.1">
   </head>
   <body data-boot-state="booting">
     <svg class="iconSprite" aria-hidden="true" focusable="false">
@@ -37,6 +40,9 @@
         </symbol>
         <symbol id="icon-close" viewBox="0 0 16 16">
           <path d="M4 4l8 8M12 4l-8 8" />
+        </symbol>
+        <symbol id="icon-menu" viewBox="0 0 16 16">
+          <path d="M2.5 4h11M2.5 8h11M2.5 12h11" />
         </symbol>
       </defs>
     </svg>
@@ -119,11 +125,11 @@
                 <span class="srOnly">Galway 2664</span>
               </span>
               <span class="topBar-accent c64Caps">// Ocean 6502-SID workbench</span>
-              <span class="topBar-version" id="app-version">v2026.11.20.1</span>
             </div>
             <div class="topBar-subtitle">
               Cycle-accurate MOS 6510 and 6581/8580 SID emulator for Ocean's 1985-87 C64
               soundtracks, with a live assembler.
+              <span class="topBar-version" id="app-version">v2026.11.20.1</span>
             </div>
           </div>
         </div>
@@ -176,28 +182,127 @@
             aria-label="Fast-forward 4x"
           >
             <span aria-hidden="true">&#9654;&#9654;|</span>
-            Fast-forward 4x
+            4x
           </button>
         </div>
 
+        <div class="topBar-menu">
+          <button
+            type="button"
+            id="btn-topbar-menu"
+            class="button button--secondary iconButton topBar-menuTrigger"
+            aria-label="Workbench menu"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="topbar-menu-panel"
+            popovertarget="topbar-menu-panel"
+            title="Workbench menu"
+          >
+            <svg class="icon topBar-menuIcon" aria-hidden="true" focusable="false">
+              <use href="#icon-menu"></use>
+            </svg>
+          </button>
+          <div
+            class="helpPopover-panel topBar-menuPanel"
+            id="topbar-menu-panel"
+            popover
+            role="dialog"
+            aria-labelledby="topbar-menu-title"
+            tabindex="-1"
+          >
+            <div class="topBar-menuHeader">
+              <h3
+                class="helpPopover-title topBar-menuTitle c64Caps"
+                id="topbar-menu-title"
+                data-help-focus
+                tabindex="-1"
+              >
+                Menu
+              </h3>
+              <button
+                type="button"
+                class="helpPopover-close iconButton"
+                id="topbar-menu-close"
+                aria-label="Close workbench menu"
+              >
+                <svg class="icon" aria-hidden="true" focusable="false">
+                  <use href="#icon-close"></use>
+                </svg>
+              </button>
+            </div>
+            <div class="topBar-menuList">
+              <button
+                type="button"
+                id="btn-directives-modal"
+                class="button button--secondary topBar-menuItem c64Caps"
+                title="Ocean assembler docs"
+              >
+                Ocean assembler docs
+              </button>
+
+              <button
+                type="button"
+                id="btn-narrative-modal"
+                class="button button--secondary topBar-menuItem c64Caps"
+                title="Galway 2664: history, architecture and source code"
+              >
+                The story
+              </button>
+
+              <button
+                type="button"
+                id="btn-stats-nerds"
+                class="button button--secondary topBar-menuItem c64Caps"
+                title="Show audio timing, missed audio quanta and output latency"
+              >
+                Stats for nerds
+              </button>
+
+              <button
+                type="button"
+                id="btn-winamp-theme"
+                class="button button--secondary topBar-menuItem topBar-editionToggle c64Caps"
+                aria-pressed="false"
+                title="Toggle Winamp Edition"
+              >
+                <svg
+                  class="topBar-editionIcon"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M9.3 1.2 3.4 8.5h3.8L5.8 14.8l6.2-7.5H8.3l1-6.1Z"
+                    fill="#f4c542"
+                    stroke="#241a08"
+                    stroke-width="1.1"
+                    stroke-linejoin="miter"
+                  />
+                  <path d="M8.4 8.9h3.1l-4.9 5 1.8-5Z" fill="#d9771c" />
+                </svg>
+                <span id="winamp-theme-label">Llama's ass edition</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="hardwareBar">
         <div class="hardwareControls">
-          <div class="hardwareControls-group hardwareControls-group--full" id="hw-group-sid">
+          <div class="hardwareControls-group" id="hw-group-sid">
             <span class="hardwareControls-label c64Caps" id="sid-model-label">SID chip</span>
-            <label class="hardwareControls-toggle">
-              <input
-                type="checkbox"
-                id="chk-sid-8580"
-                class="hardwareControls-toggleInput"
-                aria-labelledby="sid-model-label"
-                aria-describedby="sid-model-hint"
-              >
-              <span class="hardwareControls-toggleSwitch" aria-hidden="true"></span>
-              <span class="hardwareControls-toggleValue" id="sid-model-value">6581</span>
-            </label>
-            <div class="hardwareControls-helpRow">
-              <span class="hardwareControls-hint" id="sid-model-hint"
-                >Most Galway tracks were written for the 6581.</span
-              >
+            <div class="hardwareControls-controlRow">
+              <label class="hardwareControls-toggle">
+                <input
+                  type="checkbox"
+                  id="chk-sid-8580"
+                  class="hardwareControls-toggleInput"
+                  aria-labelledby="sid-model-label"
+                  aria-describedby="sid-model-hint"
+                >
+                <span class="hardwareControls-toggleSwitch" aria-hidden="true"></span>
+                <span class="hardwareControls-toggleValue" id="sid-model-value">6581</span>
+              </label>
               <button
                 type="button"
                 class="helpPopover-trigger iconButton"
@@ -213,6 +318,9 @@
                 </svg>
               </button>
             </div>
+            <span class="hardwareControls-hint" id="sid-model-hint"
+              >Most Galway tracks were written for the 6581.</span
+            >
             <div
               class="helpPopover-panel"
               id="sid-model-help-panel"
@@ -242,27 +350,24 @@
             </div>
           </div>
 
-          <div class="hardwareControls-group hardwareControls-group--full" id="hw-group-latency">
+          <div class="hardwareControls-group" id="hw-group-latency">
             <span class="hardwareControls-label c64Caps" id="latency-mode-label">Audio mode</span>
-            <label class="hardwareControls-toggle">
-              <input
-                type="checkbox"
-                id="chk-latency-interactive"
-                class="hardwareControls-toggleInput"
-                aria-labelledby="latency-mode-label"
-                aria-describedby="latency-mode-hint"
-              >
-              <span class="hardwareControls-toggleSwitch" aria-hidden="true"></span>
-              <span
-                class="hardwareControls-toggleValue hardwareControls-toggleValue--latency"
-                id="latency-mode-value"
-                >PLAYBACK</span
-              >
-            </label>
-            <div class="hardwareControls-helpRow">
-              <span class="hardwareControls-hint" id="latency-mode-hint"
-                >Playback is the default for clean audio.</span
-              >
+            <div class="hardwareControls-controlRow">
+              <label class="hardwareControls-toggle">
+                <input
+                  type="checkbox"
+                  id="chk-latency-interactive"
+                  class="hardwareControls-toggleInput"
+                  aria-labelledby="latency-mode-label"
+                  aria-describedby="latency-mode-hint"
+                >
+                <span class="hardwareControls-toggleSwitch" aria-hidden="true"></span>
+                <span
+                  class="hardwareControls-toggleValue hardwareControls-toggleValue--latency"
+                  id="latency-mode-value"
+                  >PLAYBACK</span
+                >
+              </label>
               <button
                 type="button"
                 class="helpPopover-trigger iconButton"
@@ -278,6 +383,9 @@
                 </svg>
               </button>
             </div>
+            <span class="hardwareControls-hint" id="latency-mode-hint"
+              >Playback is the default for clean audio.</span
+            >
             <div
               class="helpPopover-panel"
               id="latency-mode-help-panel"
@@ -330,7 +438,8 @@
               for="slider-digi-boost"
               title="Boost Galway's $D418 digital-to-analogue percussion"
             >
-              <span class="c64Caps">Drum boost ($D418)</span> <span id="digi-boost-val">1.3x</span>
+              <span class="c64Caps">Drum boost ($D418)</span>
+              <span id="digi-boost-val">1.3x</span>
             </label>
             <input
               type="range"
@@ -342,35 +451,8 @@
               value="1.3"
             >
           </div>
-
-          <button
-            type="button"
-            id="btn-directives-modal"
-            class="button button--secondary hardwareControls-actionButton c64Caps"
-            title="Ocean assembler docs"
-          >
-            Ocean assembler docs
-          </button>
-
-          <button
-            type="button"
-            id="btn-narrative-modal"
-            class="button button--secondary hardwareControls-actionButton c64Caps"
-            title="Galway 2664: history, architecture and source code"
-          >
-            The story
-          </button>
-
-          <button
-            type="button"
-            id="btn-stats-nerds"
-            class="button button--secondary hardwareControls-actionButton hardwareControls-actionButton--full c64Caps"
-            title="Show audio timing, missed audio quanta and output latency"
-          >
-            Stats for nerds
-          </button>
         </div>
-      </header>
+      </div>
 
       <!-- ==================== MOBILE STUDIO VIEW TABS ==================== -->
       <nav class="mobileTabs" id="mobile-view-tabs" aria-label="Mobile studio panels">

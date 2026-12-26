@@ -6,7 +6,13 @@
 
 const openPopovers = new Set();
 
-export function createHelpPopover({ document: doc, trigger, panel, closeButton = null } = {}) {
+export function createHelpPopover({
+  document: doc,
+  trigger,
+  panel,
+  closeButton = null,
+  alwaysAnchor = false,
+} = {}) {
   if (!doc || !trigger || !panel) return null;
 
   const win = doc.defaultView || (typeof window !== "undefined" ? window : null);
@@ -21,20 +27,30 @@ export function createHelpPopover({ document: doc, trigger, panel, closeButton =
   function clearPosition() {
     panel.style.left = "";
     panel.style.top = "";
+    panel.style.right = "";
+    panel.style.bottom = "";
+    panel.style.width = "";
     panel.style.transform = "";
   }
 
   function positionPanel() {
     if (!open || !win) return;
     const width = win.innerWidth || 0;
-    if (width <= MOBILE_MAX_WIDTH) {
+    if (!alwaysAnchor && width <= MOBILE_MAX_WIDTH) {
       clearPosition();
       return;
     }
     const triggerRect = trigger.getBoundingClientRect();
+    const gap = alwaysAnchor ? 6 : 8;
+    if (alwaysAnchor) {
+      panel.style.right = "auto";
+      panel.style.bottom = "auto";
+      panel.style.width = `${Math.min(248, Math.max(180, width - VIEWPORT_MARGIN * 2))}px`;
+    }
     const panelRect = panel.getBoundingClientRect();
-    const gap = 8;
-    let left = triggerRect.left + triggerRect.width / 2 - panelRect.width / 2;
+    let left = alwaysAnchor
+      ? triggerRect.right - panelRect.width
+      : triggerRect.left + triggerRect.width / 2 - panelRect.width / 2;
     left = Math.max(VIEWPORT_MARGIN, Math.min(left, width - panelRect.width - VIEWPORT_MARGIN));
     let top = triggerRect.bottom + gap;
     if (top + panelRect.height > (win.innerHeight || 0) - VIEWPORT_MARGIN) {

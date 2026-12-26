@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { createWorkbenchView } from "../src/workbench_view.js";
 import { createBrowserHarness, createFakePlayer } from "./helpers/browser_harness.mjs";
+import { parseFontFaces } from "./helpers/fonts.mjs";
 import {
   computeStyleForExactSelectors,
   loadLinkedStylesheets,
@@ -151,25 +152,11 @@ test("mobile 375x812 CSS cascade enables vertical scrolling, single-column layou
     "Mobile hardware toggles must be >= 36px tall",
   );
 
-  const mobActionBtn = computeStyleForExactSelectors(
-    rules,
-    [".hardwareControls-actionButton"],
-    mobile,
-  );
-  const mobStatsBtn = computeStyleForExactSelectors(
-    rules,
-    [".hardwareControls-actionButton", ".hardwareControls-actionButton--full"],
-    mobile,
-  );
-  assert.equal(mobActionBtn.width, "100%", "Mobile top-bar action buttons must be width: 100%");
-  assert.equal(mobStatsBtn.width, "100%", "Mobile stats button must be width: 100%");
+  const mobMenuItem = computeStyleForExactSelectors(rules, [".topBar-menuItem"], mobile);
+  assert.equal(mobMenuItem.width, "100%", "Mobile menu action buttons must be width: 100%");
   assert.ok(
-    parseInt(mobActionBtn["min-height"] || "0", 10) >= 36,
-    "Mobile top-bar action buttons must be >= 36px tall",
-  );
-  assert.ok(
-    parseInt(mobStatsBtn["min-height"] || "0", 10) >= 36,
-    "Mobile stats button must be >= 36px tall",
+    parseInt(mobMenuItem["min-height"] || "0", 10) >= 36,
+    "Mobile menu action buttons must be >= 36px tall",
   );
 
   // 8. Voice 3 button toggle and dot have bright glowing orange/yellow (not dim brown)
@@ -1275,11 +1262,28 @@ test("workbench shell, top bar, and hardware controls modules extract with co-lo
     computeStyleForExactSelectors(rules, [".hardwareControls-group--full"], mobile)["grid-column"],
     "1 / -1",
   );
+  assert.equal(computeStyleForExactSelectors(rules, [".topBar-menuItem"], mobile).width, "100%");
   assert.equal(
-    computeStyleForExactSelectors(rules, [".hardwareControls-actionButton--full"], mobile)[
-      "grid-column"
-    ],
+    computeStyleForExactSelectors(rules, [".topBar"], desktop)["grid-template-columns"],
+    "minmax(0, 1fr) auto",
+  );
+  assert.equal(
+    computeStyleForExactSelectors(rules, [".transportBar"], desktop)["grid-column"],
     "1 / -1",
+    "Desktop transport must sit on its own centred row",
+  );
+  assert.equal(computeStyleForExactSelectors(rules, [".topBar"], mobile).position, "sticky");
+  assert.equal(
+    computeStyleForExactSelectors(rules, [".transportBar"], desktop)["justify-self"],
+    "center",
+  );
+  assert.equal(
+    computeStyleForExactSelectors(rules, [".hardwareControls-hint"], desktop).display,
+    "none",
+  );
+  assert.equal(
+    computeStyleForExactSelectors(rules, [".hardwareControls-hint"], mobile).display,
+    "none",
   );
 
   const reducedMotionRule = rules.find(
@@ -1479,4 +1483,161 @@ test("Source Viewer, SID Register Strip, and Stats for Nerds modules extract in 
     "source-editor",
     "sid-hex-cells",
   ]);
+});
+
+test("Winamp theme modules load last and scope every rule under .winampTheme", () => {
+  const { links } = loadLinkedStylesheets();
+  const paths = links.map((link) => link.path);
+  const chromeIndex = paths.indexOf("./src/styles/winamp-theme.css");
+  const panelsIndex = paths.indexOf("./src/styles/winamp-panels-theme.css");
+  const fontsIndex = paths.indexOf("./src/styles/winamp-fonts.css");
+  assert.ok(chromeIndex > paths.indexOf("./src/styles/stats-for-nerds.css"));
+  assert.ok(panelsIndex > chromeIndex);
+  assert.ok(fontsIndex > panelsIndex);
+
+  for (const relPath of [
+    "./src/styles/winamp-theme.css",
+    "./src/styles/winamp-panels-theme.css",
+    "./src/styles/winamp-fonts.css",
+  ]) {
+    const rules = parseStylesheet(fs.readFileSync(path.join(ROOT, relPath), "utf8"));
+    assert.ok(rules.length > 0, `${relPath} must contain theme rules`);
+    for (const rule of rules) {
+      for (const part of rule.selector.split(",").map((s) => s.trim())) {
+        assert.ok(
+          part === ".winampTheme" || part.startsWith(".winampTheme "),
+          `${relPath} selector "${part}" must stay scoped under .winampTheme`,
+        );
+      }
+    }
+  }
+});
+
+test("Winamp pixel fonts are self-hosted, swap-displayed, and assigned to the listed controls at crisp sizes", () => {
+  const { cssText } = loadLinkedStylesheets();
+  const fontCss = fs.readFileSync(path.join(ROOT, "src/styles/winamp-fonts.css"), "utf8");
+  const fontFaces = parseFontFaces(fontCss);
+  assert.ok(fontFaces.length >= 4, "winamp-fonts.css must declare the pixel font faces");
+  for (const face of fontFaces) {
+    assert.equal(face.fontDisplaySwap, true, `${face.family} must use font-display: swap`);
+    assert.equal(face.format, "woff2", `${face.family} must load WOFF2 format`);
+    assert.match(
+      face.src ?? "",
+      /^\.\.\/\.\.\/assets\/fonts\/[^"')]+\.woff2$/,
+      `${face.family} must load a local WOFF2 file under assets/fonts/`,
+    );
+  }
+
+  const fontRules = parseStylesheet(fontCss);
+  assert.ok(fontRules.length > 0, "winamp-fonts.css must declare scoped selector rules");
+  assert.ok(
+    !fontRules.some((rule) => rule.selector.startsWith("@font-face")),
+    "parseStylesheet must ignore @font-face at-rules",
+  );
+  assert.ok(
+    fontRules.every(
+      (rule) => rule.selector === ".winampTheme" || rule.selector.startsWith(".winampTheme "),
+    ),
+    "@font-face blocks stay unscoped while every selector rule stays under .winampTheme",
+  );
+
+  const rules = parseStylesheet(cssText);
+  const desktop = { width: 1440, height: 900 };
+  const mobile = { width: 390, height: 844 };
+  const winampTokens = computeStyleForExactSelectors(rules, [".winampTheme"], desktop);
+  assert.match(winampTokens["--font-winamp-label"], /Silkscreen/);
+  assert.match(winampTokens["--font-winamp-readout"], /Pixelify Sans/);
+
+  for (const selector of [
+    ".winampTheme .panel-title",
+    ".winampTheme .modal-title",
+    ".winampTheme .modal-sectionTitle",
+    ".winampTheme .hardwareControls-label",
+    ".winampTheme .sidStrip-label",
+    ".winampTheme .sidStrip-groupTag",
+    ".winampTheme .c64KeyInjector-label",
+    ".winampTheme .topBar-accent",
+  ]) {
+    const style = computeStyleForExactSelectors(rules, [selector], desktop);
+    assert.equal(
+      style["font-family"],
+      "var(--font-winamp-label)",
+      `${selector} must use Silkscreen`,
+    );
+    assert.equal(style["letter-spacing"], "0", `${selector} must keep pixel-grid letter spacing`);
+    const size = Number.parseFloat(style["font-size"]);
+    assert.ok(
+      Number.isInteger(size) && [8, 9, 10, 16].includes(size),
+      `${selector} must use a crisp Silkscreen size, got ${style["font-size"]}`,
+    );
+  }
+  assert.equal(
+    computeStyleForExactSelectors(rules, [".winampTheme .modal-title"], mobile)["font-size"],
+    "10px",
+  );
+
+  for (const selector of [
+    ".winampTheme .telemetrySummary-value",
+    ".winampTheme .voiceCard-note",
+    ".winampTheme .voiceCard-pcTag",
+    ".winampTheme .panel-badge",
+    ".winampTheme .nowPlayingPill",
+    ".winampTheme .sidStrip-cell",
+    ".winampTheme .topBar-version",
+  ]) {
+    const style = computeStyleForExactSelectors(rules, [selector], desktop);
+    assert.equal(
+      style["font-family"],
+      "var(--font-winamp-readout)",
+      `${selector} must use Pixelify Sans`,
+    );
+    assert.equal(style["letter-spacing"], "0", `${selector} must keep pixel-grid letter spacing`);
+    const size = Number.parseFloat(style["font-size"]);
+    assert.ok(
+      Number.isInteger(size) && [12, 16].includes(size),
+      `${selector} must use a crisp Pixelify Sans size, got ${style["font-size"]}`,
+    );
+  }
+
+  for (const rule of rules) {
+    const family = rule.decls["font-family"] ?? "";
+    if (!/(?:Silkscreen|Pixelify Sans|--font-winamp-)/.test(family)) continue;
+    for (const part of rule.selector.split(",").map((s) => s.trim())) {
+      assert.ok(
+        part === ".winampTheme" || part.startsWith(".winampTheme "),
+        `font-family rule "${part}" must stay scoped under .winampTheme`,
+      );
+    }
+  }
+  for (const baseSelector of [
+    ".panel-title",
+    ".modal-title",
+    ".modal-sectionTitle",
+    ".hardwareControls-label",
+    ".telemetrySummary-value",
+    ".voiceCard-note",
+    ".voiceCard-pcTag",
+    ".panel-badge",
+    ".nowPlayingPill",
+    ".sidStrip-cell",
+    ".topBar-version",
+  ]) {
+    const baseStyle = computeStyleForExactSelectors(rules, [baseSelector], desktop);
+    assert.ok(
+      !/Silkscreen|Pixelify Sans|--font-winamp-/.test(baseStyle["font-family"] ?? ""),
+      `${baseSelector} default edition must keep its sans or mono font`,
+    );
+  }
+  for (const untouched of [
+    ".sourceFiles-itemTitle",
+    ".tunesPanel-name",
+    ".sourceViewer-lineCode",
+    ".modal-directives",
+  ]) {
+    const style = computeStyleForExactSelectors(rules, [untouched], desktop);
+    assert.ok(
+      !/Silkscreen|Pixelify Sans/.test(style["font-family"] ?? ""),
+      `${untouched} must not use pixel fonts`,
+    );
+  }
 });

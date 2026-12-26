@@ -1,0 +1,445 @@
+/* ============================================================================
+   Winamp Workbench Theme: Panels, Viewer, SID Strip, and Overlays
+   Sets classic Winamp 2 gunmetal panels, black LCD wells, spectrum slider,
+   and metallic overlays under scoped .winampTheme selectors.
+   ============================================================================ */
+
+@layer modules {
+  /* Oscilloscope cards and telemetry readouts. */
+  .winampTheme .telemetrySummary-value {
+    color: #00ff00;
+    text-shadow: 0 0 4px rgba(0, 255, 0, 0.5);
+  }
+
+  .winampTheme .voiceCard-regs {
+    font-family: var(--font-fixed);
+  }
+
+  .winampTheme .voiceCard {
+    background: linear-gradient(180deg, #313144 0%, #212130 100%);
+    border: 1px solid #090910;
+    border-radius: 0;
+    box-shadow:
+      inset 1px 1px 0 #666680,
+      inset -1px -1px 0 #13131e;
+  }
+
+  .winampTheme .voiceCard-note {
+    background: #000000;
+    color: #00ff00;
+    border: 1px solid #090910;
+    border-radius: 0;
+    box-shadow:
+      inset 1px 1px 0 #000000,
+      inset -1px -1px 0 #45455c;
+    text-shadow: 0 0 4px rgba(0, 255, 0, 0.5);
+  }
+
+  .winampTheme .voiceCard-pcTag {
+    background: #000000;
+    color: #b0b0c2;
+    border-radius: 0;
+    box-shadow: inset 1px 1px 0 #262638;
+  }
+
+  .winampTheme .voiceCard-pcTag:hover {
+    background: #0000c6;
+    color: #ffffff;
+  }
+
+  .winampTheme .voiceCard-dot--cyan {
+    background: #ff4422;
+    box-shadow: 0 0 6px #ff4422;
+  }
+
+  .winampTheme .voiceCard-button-isMuted,
+  .winampTheme .voiceCard-button-isMuted:hover {
+    background: linear-gradient(180deg, #7a2a22 0%, #4e1514 100%);
+    border-color: #1a0808;
+    color: #ffd0c8;
+    box-shadow:
+      inset 1px 1px 0 #b0584e,
+      inset -1px -1px 0 #2a0808;
+  }
+
+  .winampTheme .voiceCard-button-isSolo,
+  .winampTheme .voiceCard-button-isSolo:hover {
+    background: linear-gradient(180deg, #f0d77e 0%, #a37e24 100%);
+    border-color: #1a1206;
+    color: #1b1304;
+    box-shadow:
+      inset 1px 1px 0 #fff2b8,
+      inset -1px -1px 0 #5b430d;
+  }
+
+  .winampTheme .voiceCard-canvas {
+    background: #000000;
+    border: 1px solid #090910;
+    box-shadow:
+      inset 1px 1px 0 #000000,
+      inset -1px -1px 0 #4a4a62;
+  }
+
+  .winampTheme .voiceCard-waveform {
+    color: #ffd75e;
+  }
+
+  /* Source Viewer, toolbar, and voice chips. */
+  .winampTheme .sourceToolbar {
+    background: linear-gradient(180deg, #323245 0%, #242434 100%);
+    border-bottom: 1px solid #090910;
+    box-shadow: inset 0 1px 0 #595972;
+  }
+
+  .winampTheme .sourceToolbar-select,
+  .winampTheme .sourceToolbar-search {
+    background: #000000;
+    color: #00ff00;
+    border: 1px solid #090910;
+    box-shadow:
+      inset 1px 1px 0 #000000,
+      inset -1px -1px 0 #55556e;
+    caret-color: #00ff00;
+  }
+
+  .winampTheme .sourceToolbar-select:focus,
+  .winampTheme .sourceToolbar-search:focus {
+    border-color: #ecd07b;
+  }
+
+  .winampTheme .voiceLegend-chip {
+    background: #222232;
+    border: 1px solid #090910;
+    color: #d5d5e4;
+    box-shadow:
+      inset 1px 1px 0 #55556e,
+      inset -1px -1px 0 #12121d;
+  }
+
+  .winampTheme .voiceLegend-chip:hover {
+    background: #323246;
+    border-color: #090910;
+    color: #ffffff;
+    box-shadow:
+      inset 1px 1px 0 #6e6e8a,
+      inset -1px -1px 0 #151522;
+  }
+
+  .winampTheme .voiceLegend-chip--v0 {
+    --voiceLegend-followBorder: #ff4422;
+  }
+
+  .winampTheme .voiceLegend-chip-isSelected,
+  .winampTheme .voiceLegend-chip-isSelected:hover {
+    background: #0000c6;
+    border-color: #7ea0e0;
+    color: #ffffff;
+    box-shadow:
+      inset 1px 1px 0 #5e95ea,
+      inset -1px -1px 0 #00006e;
+  }
+
+  .winampTheme .voiceLegend-chip-isFollowed,
+  .winampTheme .voiceLegend-chip-isFollowed:hover {
+    background: #121224;
+    border-color: var(--voiceLegend-followBorder);
+    color: #ffffff;
+    box-shadow:
+      0 0 0 1px var(--voiceLegend-followBorder),
+      inset 0 0 8px rgba(0, 0, 0, 0.55);
+  }
+
+  .winampTheme .voiceLegend-chip-isDisabled,
+  .winampTheme .voiceLegend-chip-isDisabled:hover {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: #797990;
+  }
+
+  .winampTheme .voiceLegend-dot--v0 {
+    --voiceLegend-dotBg: #ff4422;
+    --voiceLegend-dotShadow: 0 0 5px #ff4422;
+  }
+
+  .winampTheme .sourceViewer,
+  .winampTheme .sourceEditor {
+    background: #000000;
+  }
+
+  .winampTheme .sourceViewer-line {
+    --sourceViewer-lineNumColor: #3a753a;
+    --sourceViewer-lineAddrColor: #668866;
+  }
+
+  .winampTheme .sourceViewer-line:hover {
+    background: #0d1522;
+  }
+
+  .winampTheme .sourceViewer-line-isVoice0,
+  .winampTheme .sourceViewer-line-isVoice0:hover {
+    background: rgba(255, 68, 34, 0.22);
+    border-left: 3px solid #ff4422;
+    --sourceViewer-lineNumColor: #ff4422;
+    --sourceViewer-lineAddrColor: #ffa58c;
+    --sourceViewer-followBg: rgba(255, 68, 34, 0.34);
+    --sourceViewer-followShadow: inset 0 0 10px rgba(255, 68, 34, 0.35);
+  }
+
+  .winampTheme .sourceViewer-line-isVoice1,
+  .winampTheme .sourceViewer-line-isVoice1:hover {
+    background: rgba(255, 153, 0, 0.22);
+    border-left: 3px solid #ff9900;
+    --sourceViewer-lineNumColor: #ff9900;
+    --sourceViewer-lineAddrColor: #ffd280;
+    --sourceViewer-followBg: rgba(255, 153, 0, 0.34);
+    --sourceViewer-followShadow: inset 0 0 10px rgba(255, 153, 0, 0.35);
+  }
+
+  .winampTheme .sourceViewer-comment {
+    color: #5b965b;
+  }
+
+  .winampTheme .sourceViewer-directive {
+    color: #ffaa00;
+  }
+
+  .winampTheme .sourceEditor {
+    caret-color: #00ff00;
+  }
+
+  /* SID Register Strip. */
+  .winampTheme .sidStrip {
+    background: linear-gradient(180deg, #323245 0%, #222232 100%);
+    border: 1px solid #090910;
+    box-shadow:
+      inset 1px 1px 0 #6a6a84,
+      inset -1px -1px 0 #10101b;
+  }
+
+  .winampTheme .sidStrip-group {
+    background: #1a1a28;
+    border: 1px solid #090910;
+    border-radius: 0;
+    box-shadow:
+      inset 1px 1px 0 #47475e,
+      inset -1px -1px 0 #10101b;
+  }
+
+  .winampTheme .sidStrip-group--v0 {
+    --sidStrip-accent: #ff4422;
+    --sidStrip-activeBg: rgba(255, 68, 34, 0.1);
+    --sidStrip-activeGlow: 0 0 8px rgba(255, 68, 34, 0.38);
+    --sidStrip-cellActiveBorder: #ffa58c;
+    --sidStrip-cellActiveShadow: 0 1px 3px rgba(255, 68, 34, 0.42);
+  }
+
+  .winampTheme .sidStrip-group--v1 {
+    --sidStrip-accent: #ff9900;
+    --sidStrip-activeBg: rgba(255, 153, 0, 0.1);
+    --sidStrip-activeGlow: 0 0 8px rgba(255, 153, 0, 0.38);
+    --sidStrip-cellActiveBorder: #ffd280;
+    --sidStrip-cellActiveShadow: 0 1px 3px rgba(255, 153, 0, 0.42);
+  }
+
+  .winampTheme .sidStrip-group-isActive {
+    background: var(--sidStrip-activeBg);
+    border-color: var(--sidStrip-accent);
+    box-shadow:
+      var(--sidStrip-activeGlow),
+      inset 1px 1px 0 rgba(255, 255, 255, 0.15);
+  }
+
+  .winampTheme .sidStrip-groupTag {
+    background: #000000;
+    color: var(--sidStrip-accent);
+    border-radius: 0;
+    box-shadow:
+      inset 0 0 0 1px var(--sidStrip-accent),
+      inset 1px 1px 0 #222234;
+  }
+
+  .winampTheme .sidStrip-cell {
+    background: #000000;
+    color: var(--sidStrip-cellColor, #00ff00);
+    border-radius: 0;
+  }
+
+  .winampTheme .sidStrip-cell--v0 {
+    --sidStrip-cellIdleBorder: #ff4422;
+  }
+
+  /* Modal, help panels, and Stats for Nerds. */
+  .winampTheme .modal-card {
+    background: linear-gradient(180deg, #323245 0%, #232333 100%);
+    border: 1px solid #090910;
+    box-shadow:
+      inset 1px 1px 0 #6e6e88,
+      0 18px 50px rgba(0, 0, 0, 0.78);
+  }
+
+  .winampTheme .modal-header {
+    background: var(--winamp-titlebarBg);
+    padding-top: 12px;
+    border-bottom: 1px solid #090910;
+  }
+
+  .winampTheme .modal-title,
+  .winampTheme .modal-sectionTitle,
+  .winampTheme .voiceCard-name {
+    color: #f2e2a6;
+  }
+
+  .winampTheme .modal-directives,
+  .winampTheme .narrativeProse pre {
+    background: #000000;
+    border: 1px solid #090910;
+    border-radius: 0;
+    color: #00ff00;
+  }
+
+  .winampTheme .archNotes strong,
+  .winampTheme .narrativeProse em,
+  .winampTheme .helpPopover-title,
+  .winampTheme .hardwareControls-label,
+  .winampTheme .sidStrip-label,
+  .winampTheme .sourceViewer-label {
+    color: #ecd07b;
+  }
+
+  .winampTheme .archNotes code,
+  .winampTheme .narrativeProse code {
+    background: #000000;
+    color: #00ff00;
+    border-radius: 0;
+  }
+
+  .winampTheme .narrativeProse blockquote {
+    background: #181826;
+    border-left: 3px solid #ecd07b;
+    border-radius: 0;
+    color: #d5d5e4;
+  }
+
+  .winampTheme .helpPopover-trigger,
+  .winampTheme .helpPopover-close,
+  .winampTheme .statsPanel-helpToggle {
+    background: linear-gradient(180deg, #cfd7de 0%, #8492a0 100%);
+    border: 1px solid #090910;
+    border-radius: 0;
+    color: #13151d;
+    box-shadow:
+      inset 1px 1px 0 #eef6fa,
+      inset -1px -1px 0 #444e5a;
+  }
+
+  .winampTheme .helpPopover-trigger:hover,
+  .winampTheme .helpPopover-close:hover,
+  .winampTheme .statsPanel-helpToggle:hover {
+    background: linear-gradient(180deg, #e1e8ee 0%, #97a5b3 100%);
+    color: #000000;
+  }
+
+  .winampTheme .helpPopover-trigger-isExpanded,
+  .winampTheme .helpPopover-trigger-isExpanded:hover,
+  .winampTheme .statsPanel-helpToggle-isExpanded,
+  .winampTheme .statsPanel-helpToggle-isExpanded:hover {
+    background: linear-gradient(180deg, #f3e09f 0%, #a0833b 100%);
+    color: #171006;
+  }
+
+  .winampTheme .helpPopover-panel {
+    background: #222230;
+    border: 1px solid #090910;
+    box-shadow:
+      inset 1px 1px 0 #6a6a84,
+      0 18px 60px rgba(0, 0, 0, 0.62);
+  }
+
+  .winampTheme .helpPopover-link,
+  .winampTheme .statsPanel-title,
+  .winampTheme .statsPanel-helpLink,
+  .winampTheme .sourceViewer-lineCode,
+  .winampTheme .sourceEditor {
+    color: #00ff00;
+  }
+
+  .winampTheme .statsPanel {
+    border-color: #00ff00;
+    background: rgba(0, 0, 0, 0.92);
+    font-family: "Courier New", "Liberation Mono", monospace;
+  }
+
+  /* Hardware switches and green-to-red spectrum slider. */
+  .winampTheme .hardwareControls-toggleSwitch {
+    background: #080812;
+    border: 1px solid #090910;
+    box-shadow:
+      inset 1px 1px 0 #000000,
+      inset -1px -1px 0 #4d4d65;
+  }
+
+  .winampTheme .hardwareControls-toggleSwitch::after {
+    border-radius: 0;
+    background: #6c7684;
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.3);
+  }
+
+  .winampTheme .hardwareControls-toggleInput:checked + .hardwareControls-toggleSwitch {
+    box-shadow:
+      inset 1px 1px 0 #000000,
+      0 0 0 1px #2e7d2e;
+  }
+
+  .winampTheme .hardwareControls-toggleInput:checked + .hardwareControls-toggleSwitch::after {
+    background: #00ff00;
+    box-shadow: 0 0 6px rgba(0, 255, 0, 0.7);
+  }
+
+  .winampTheme .hardwareControls-slider {
+    --winamp-trackShadow: inset 1px 1px 0 #000000, inset -1px -1px 0 #5b5b73;
+    --winamp-thumbBg: linear-gradient(180deg, #dce5ec 0%, #9ca9b6 50%, #7d8b9a 100%);
+    --winamp-thumbShadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #3f4854;
+    appearance: none;
+    -webkit-appearance: none;
+    height: 16px;
+    background: transparent;
+  }
+
+  .winampTheme .hardwareControls-slider::-webkit-slider-runnable-track {
+    height: 10px;
+    background: var(--winamp-trackBg);
+    border: 1px solid #090910;
+    border-radius: 0;
+    box-shadow: var(--winamp-trackShadow);
+  }
+
+  .winampTheme .hardwareControls-slider::-moz-range-track {
+    height: 10px;
+    background: var(--winamp-trackBg);
+    border: 1px solid #090910;
+    border-radius: 0;
+    box-shadow: var(--winamp-trackShadow);
+  }
+
+  .winampTheme .hardwareControls-slider::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 12px;
+    height: 16px;
+    margin-top: -4px;
+    border-radius: 0;
+    background: var(--winamp-thumbBg);
+    border: 1px solid #090910;
+    box-shadow: var(--winamp-thumbShadow);
+  }
+
+  .winampTheme .hardwareControls-slider::-moz-range-thumb {
+    width: 12px;
+    height: 16px;
+    border-radius: 0;
+    background: var(--winamp-thumbBg);
+    border: 1px solid #090910;
+    box-shadow: var(--winamp-thumbShadow);
+  }
+}

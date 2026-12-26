@@ -17,6 +17,7 @@ import {
 import { installHooks, isVersionOnlyDiff } from "../scripts/install_hooks.mjs";
 import { verifyDeploy } from "../scripts/verify_deploy.mjs";
 import { addWorktree, linkWorktreeDependencies, removeWorktree } from "../scripts/worktree.mjs";
+import { parseFontFaces } from "./helpers/fonts.mjs";
 import { extractStylesheetLinks, parseStylesheet } from "./helpers/stylesheets.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -1006,8 +1007,31 @@ const MOBILE_TAB_BYPASS_PATTERN =
   /^\.workbenchShell-grid\[data-mobile-view="[a-z]+"\] \.[a-z][a-zA-Z0-9-]*$/;
 const LEAF_PROSE_SELECTOR_PATTERN =
   /^\.(?:archNotes|narrativeProse|gameMetaCard) (?:h[1-6]|p|strong|em|blockquote|ul|ol|li|pre(?: code)?|code|hr)$/;
+const THEME_SCOPED_CLASS_PATTERN =
+  /^\.winampTheme \.[a-z][a-zA-Z0-9]*(?:-[a-z][a-zA-Z0-9]*)?(?:-is[A-Z][a-zA-Z0-9]*)?(?:--[a-z][a-zA-Z0-9]*)?(?::(?:hover|active|focus|focus-visible))?$/;
+const THEME_SCOPED_PSEUDO_PATTERN =
+  /^\.winampTheme \.[a-z][a-zA-Z0-9]*(?:-[a-z][a-zA-Z0-9]*)?(?:-is[A-Z][a-zA-Z0-9]*)?(?:--[a-z][a-zA-Z0-9]*)?::(?:before|after)$/;
+const THEME_CHECKED_SWITCH_PATTERN =
+  /^\.winampTheme \.hardwareControls-toggleInput:checked \+ \.hardwareControls-toggleSwitch(?:::after)?$/;
+const THEME_SLIDER_PSEUDO_PATTERN =
+  /^\.winampTheme \.hardwareControls-slider::(?:-(?:webkit-slider-(?:runnable-track|thumb)|moz-range-(?:track|thumb)))$/;
+const THEME_SCROLLBAR_PATTERN =
+  /^\.winampTheme ::-webkit-scrollbar(?:-(?:track|thumb(?::hover)?))?$/;
+const THEME_LEAF_SELECTOR_PATTERN =
+  /^\.winampTheme \.(?:archNotes|gameMetaCard|narrativeProse) (?:h[1-6]|p|strong|em|blockquote|pre(?: code)?|code)$/;
+const THEME_SCOPED_SELECTORS = [
+  THEME_SCOPED_CLASS_PATTERN,
+  THEME_SCOPED_PSEUDO_PATTERN,
+  THEME_CHECKED_SWITCH_PATTERN,
+  THEME_SLIDER_PSEUDO_PATTERN,
+  THEME_SCROLLBAR_PATTERN,
+  THEME_LEAF_SELECTOR_PATTERN,
+];
 const MODULE_STRUCTURAL_SELECTORS = new Map([
   ["foundation.css", [/^(?:\*|:root|html|body)$/]],
+  ["winamp-theme.css", THEME_SCOPED_SELECTORS],
+  ["winamp-panels-theme.css", THEME_SCOPED_SELECTORS],
+  ["winamp-fonts.css", THEME_SCOPED_SELECTORS],
   ["buttons.css", [/^button(?::(?:hover|active))?$/]],
   [
     "boot-sequence.css",
@@ -1063,6 +1087,9 @@ function findCssModuleViolations(
   const withoutComments = text.replace(/\/\*[\s\S]*?\*\//g, "");
   if (!/@layer\b/.test(withoutComments)) {
     violations.push(`${relPath} must declare or wrap rules in @layer`);
+  }
+  if (path.basename(relPath) !== "winamp-fonts.css" && /@font-face\b/i.test(withoutComments)) {
+    violations.push(`${relPath} must keep @font-face declarations in winamp-fonts.css`);
   }
   if (/!important\b/i.test(withoutComments)) {
     violations.push(`${relPath} must contain zero !important declarations`);
@@ -1183,6 +1210,35 @@ test("CSS architecture guardrails reject ID selectors, !important, oversized mod
   assert.deepEqual(findCssModuleViolations("src/styles/example.css", validCss), []);
   assert.deepEqual(findMaintainableCssViolations("src/styles/example.css", validCss), []);
 
+  const fontFaceCss = [
+    "@font-face {",
+    '  font-family: "Silkscreen";',
+    '  src: url("../../assets/fonts/silkscreen/Silkscreen-Regular.woff2") format("woff2");',
+    "  font-display: swap;",
+    "}",
+    "@layer tokens {",
+    "  .winampTheme { --font-winamp-label: Silkscreen, sans-serif; }",
+    "}",
+    "@layer modules {",
+    "  .winampTheme .panel-title { font-family: var(--font-winamp-label); }",
+    "}",
+  ].join("\n");
+  assert.deepEqual(findCssModuleViolations("src/styles/winamp-fonts.css", fontFaceCss), []);
+  assert.ok(
+    findCssModuleViolations("src/styles/example.css", fontFaceCss).some((msg) =>
+      msg.includes("@font-face"),
+    ),
+    "CSS guardrail must reject @font-face declarations outside winamp-fonts.css",
+  );
+  assert.deepEqual(findMaintainableCssViolations("src/styles/winamp-fonts.css", fontFaceCss), []);
+  assert.ok(
+    findMaintainableCssViolations(
+      "src/styles/winamp-fonts.css",
+      "@layer modules { .workbenchShell .panel-title { color: red; } }",
+    ).length > 0,
+    "Winamp font module guardrail must reject selectors outside the scoped theme grammar",
+  );
+
   const idSelectorViolations = findCssModuleViolations(
     "src/styles/example.css",
     "@layer modules { #app-version { color: red; } }",
@@ -1232,6 +1288,178 @@ test("CSS architecture guardrails reject ID selectors, !important, oversized mod
       `Expected MaintainableCSS violation for selector "${badSelector}"`,
     );
   }
+});
+
+function findExternalFontRequestViolations(name, text) {
+  return Array.from(
+    text.matchAll(/fonts\.(?:googleapis|gstatic)\.com[^\s"'<>)]*/gi),
+    (match) => `${name}: ${match[0]}`,
+  );
+}
+
+function findFontFaceViolations(
+  fontCss,
+  {
+    fontExists = (src) => fs.existsSync(path.resolve(ROOT, "src/styles", src)),
+    readMagic = (src) =>
+      fs
+        .readFileSync(path.resolve(ROOT, "src/styles", src))
+        .subarray(0, 4)
+        .toString("ascii"),
+  } = {},
+) {
+  const violations = [];
+  const faces = parseFontFaces(fontCss);
+  if (faces.length === 0) violations.push("winamp-fonts.css must declare @font-face rules");
+  for (const face of faces) {
+    const label = `@font-face ${face.family ?? "(missing family)"}`;
+    if (!face.family) violations.push(`${label} must declare a quoted font-family`);
+    if (!face.fontDisplaySwap) violations.push(`${label} must use font-display: swap`);
+    if (!face.src) {
+      violations.push(`${label} must reference a local .woff2 file`);
+      continue;
+    }
+    if (!/^\.\.\/\.\.\/assets\/fonts\/[a-z0-9-]+\/[A-Za-z0-9-]+\.woff2$/.test(face.src)) {
+      violations.push(`${label} src "${face.src}" must stay under assets/fonts/`);
+      continue;
+    }
+    if (face.format !== "woff2") violations.push(`${label} must declare format("woff2")`);
+    if (!fontExists(face.src)) {
+      violations.push(`${label} missing font asset ${face.src}`);
+      continue;
+    }
+    const magic = readMagic(face.src);
+    if (magic !== "wOF2") {
+      violations.push(`${label} asset ${face.src} has WOFF2 magic "${magic}"`);
+    }
+  }
+  return violations;
+}
+
+function findFontLicenceViolations(fontsDir = path.join(ROOT, "assets/fonts")) {
+  const violations = [];
+  const directories = fs
+    .readdirSync(fontsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  if (directories.length === 0) {
+    violations.push("assets/fonts must contain one directory per font family");
+  }
+  for (const fontDir of directories) {
+    const dirPath = path.join(fontsDir, fontDir);
+    const files = fs.readdirSync(dirPath);
+    if (!files.some((file) => file.endsWith(".woff2"))) {
+      violations.push(`assets/fonts/${fontDir} must contain at least one WOFF2 file`);
+    }
+    const licencePath = path.join(dirPath, "OFL.txt");
+    if (!fs.existsSync(licencePath)) {
+      violations.push(`assets/fonts/${fontDir}/OFL.txt is missing`);
+      continue;
+    }
+    if (!/SIL Open Font License, Version 1\.1/.test(fs.readFileSync(licencePath, "utf8"))) {
+      violations.push(`assets/fonts/${fontDir}/OFL.txt must hold the SIL Open Font License`);
+    }
+  }
+  return { directories, violations };
+}
+
+test("Winamp pixel fonts load from self-hosted assets with OFL licences and no Google Fonts requests", () => {
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const fontCss = fs.readFileSync(path.join(ROOT, "src/styles/winamp-fonts.css"), "utf8");
+  const fontFaces = parseFontFaces(fontCss);
+  assert.ok(
+    fontFaces.length >= 4,
+    "winamp-fonts.css must declare the Silkscreen and Pixelify Sans faces",
+  );
+  assert.deepEqual([...new Set(fontFaces.map((face) => face.family))].sort(), [
+    "Pixelify Sans",
+    "Silkscreen",
+  ]);
+  assert.deepEqual(findFontFaceViolations(fontCss), []);
+
+  const { directories, violations: licenceViolations } = findFontLicenceViolations();
+  assert.deepEqual(directories, ["pixelify-sans", "silkscreen"]);
+  assert.deepEqual(licenceViolations, []);
+
+  const sources = [
+    ["index.html", html],
+    ...extractStylesheetLinks(html).map((link) => [
+      link.path,
+      fs.readFileSync(path.join(ROOT, link.path), "utf8"),
+    ]),
+  ];
+  const externalViolations = sources.flatMap(([name, text]) =>
+    findExternalFontRequestViolations(name, text),
+  );
+  assert.deepEqual(externalViolations, [], "No page or stylesheet may load Google Fonts");
+
+  const validFaceCss =
+    '@font-face { font-family: "Silkscreen"; src: url("../../assets/fonts/silkscreen/Silkscreen-Regular.woff2") format("woff2"); font-display: swap; }';
+  const okOptions = { fontExists: () => true, readMagic: () => "wOF2" };
+  assert.deepEqual(findFontFaceViolations(validFaceCss, okOptions), []);
+  assert.ok(
+    findFontFaceViolations(validFaceCss.replace("font-display: swap;", ""), okOptions).some((msg) =>
+      msg.includes("font-display: swap"),
+    ),
+    "Font face guardrail must reject a missing font-display: swap",
+  );
+  assert.ok(
+    findFontFaceViolations(
+      validFaceCss.replace(
+        "../../assets/fonts/silkscreen/Silkscreen-Regular.woff2",
+        "https://example.com/Test.woff2",
+      ),
+      okOptions,
+    ).some((msg) => msg.includes("must stay under assets/fonts/")),
+    "Font face guardrail must reject external font URLs",
+  );
+  assert.ok(
+    findFontFaceViolations(validFaceCss, { fontExists: () => false, readMagic: () => "wOF2" }).some(
+      (msg) => msg.includes("missing font asset"),
+    ),
+    "Font face guardrail must reject a missing local font file",
+  );
+  assert.ok(
+    findFontFaceViolations(validFaceCss, { fontExists: () => true, readMagic: () => "NOPE" }).some(
+      (msg) => msg.includes("WOFF2 magic"),
+    ),
+    "Font face guardrail must reject a file that is not WOFF2",
+  );
+  assert.equal(
+    findExternalFontRequestViolations(
+      "index.html",
+      '<link href="https://fonts.googleapis.com/css2?family=Silkscreen">',
+    ).length,
+    1,
+    "Google Fonts guardrail must reject external font URLs",
+  );
+
+  using tmp = fs.mkdtempDisposableSync(path.join(os.tmpdir(), "galway-font-licences-"));
+  fs.mkdirSync(path.join(tmp.path, "broken"));
+  fs.writeFileSync(path.join(tmp.path, "broken", "Broken.woff2"), "not woff2");
+  assert.ok(
+    findFontLicenceViolations(tmp.path).violations.some((msg) =>
+      msg.includes("OFL.txt is missing"),
+    ),
+    "Font licence guardrail must reject a family directory without OFL.txt",
+  );
+  fs.writeFileSync(path.join(tmp.path, "broken", "OFL.txt"), "All rights reserved");
+  assert.ok(
+    findFontLicenceViolations(tmp.path).violations.some((msg) =>
+      msg.includes("SIL Open Font License"),
+    ),
+    "Font licence guardrail must reject text that is not the SIL Open Font License",
+  );
+  fs.writeFileSync(path.join(tmp.path, "broken", "OFL.txt"), "SIL Open Font License, Version 1.1");
+  assert.deepEqual(findFontLicenceViolations(tmp.path).violations, []);
+  fs.rmSync(path.join(tmp.path, "broken", "Broken.woff2"));
+  assert.ok(
+    findFontLicenceViolations(tmp.path).violations.some((msg) =>
+      msg.includes("at least one WOFF2 file"),
+    ),
+    "Font licence guardrail must reject a family directory without WOFF2 files",
+  );
 });
 
 test("linked CSS modules stay under 450 lines with @layer, zero !important, zero ID selectors, and STE-80 comments", () => {

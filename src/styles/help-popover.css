@@ -7,8 +7,6 @@
 @layer modules {
   .helpPopover-trigger {
     position: relative;
-    /* CAUTION: Keep top: -5.1px on .helpPopover-trigger. Other offsets break cap-height alignment with the 9px hint. */
-    top: -5.1px;
     flex: 0 0 auto;
     width: 20px;
     height: 20px;

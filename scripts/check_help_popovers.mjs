@@ -187,26 +187,16 @@ async function readIconCentring(send, triggerId) {
   );
 }
 
-async function readHintLineAlignment(send, triggerId) {
+async function readToggleAlignment(send, triggerId) {
   return evaluate(
     send,
     `(() => {
       const button = document.getElementById("${triggerId}");
-      const hint = button.parentElement.querySelector(".hardwareControls-hint");
-      const probe = document.createElement("span");
-      probe.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
-      hint.prepend(probe);
-      const baseline = probe.getBoundingClientRect().bottom;
-      probe.remove();
-      const style = getComputedStyle(hint);
-      const ctx = document.createElement("canvas").getContext("2d");
-      ctx.font = style.fontStyle + " " + style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
-      const cap = ctx.measureText("M").actualBoundingBoxAscent;
+      const toggle = button.parentElement.querySelector(".hardwareControls-toggle");
       const b = button.getBoundingClientRect();
+      const t = toggle.getBoundingClientRect();
       return {
-        dy: Math.abs(b.top + b.height / 2 - (baseline - cap / 2)),
-        cap,
-        baseline,
+        dy: Math.abs(b.top + b.height / 2 - (t.top + t.height / 2)),
       };
     })()`,
   );
@@ -223,7 +213,7 @@ async function checkWidth({ client, appUrl, width, height }) {
   await waitForApp(client.send);
 
   const closedIcon = await readIconCentring(client.send, "latency-mode-help-trigger");
-  const hintAlignment = await readHintLineAlignment(client.send, "latency-mode-help-trigger");
+  const toggleAlignment = await readToggleAlignment(client.send, "latency-mode-help-trigger");
   await openPanel(client.send, "latency-mode");
   const layout = await readLayout(client.send, "latency-mode");
   const openIcon = await readIconCentring(client.send, "latency-mode-help-trigger");
@@ -263,9 +253,9 @@ async function checkWidth({ client, appUrl, width, height }) {
   if (closedIcon.dx > 1 || closedIcon.dy > 1 || openIcon.dx > 1 || openIcon.dy > 1) {
     throw new Error(`${width}px help trigger icon is not centred`);
   }
-  if (hintAlignment.dy > 1) {
+  if (toggleAlignment.dy > 1.5) {
     throw new Error(
-      `${width}px help trigger is not centred on the hint line: ${JSON.stringify(hintAlignment)}`,
+      `${width}px help trigger is not centred on its toggle row: ${JSON.stringify(toggleAlignment)}`,
     );
   }
   if (closeButtonCentring.dx > 1 || closeButtonCentring.dy > 1) {
