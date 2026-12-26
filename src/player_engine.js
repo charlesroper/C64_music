@@ -181,21 +181,31 @@ function createWorkletTransport({
 
 export function buildSessionDescriptor(game, track) {
   const pcSyms = game?.architecture?.pcSymbols || [];
+  const drumMeta = game?.drum || null;
   const hasDrums = Boolean(
-    pcSyms.includes("seqPC") && track && (track.withDrums || track.drumsSolo || track.drumMode),
+    drumMeta &&
+      pcSyms.includes(drumMeta.symbol) &&
+      track &&
+      (track.withDrums || track.drumsSolo || track.drumMode),
   );
+  const morseSecret = game?.morseSecret || null;
+  const hasMorse = Boolean(morseSecret || (track && track.mode === "morse_solo"));
   return {
+    id: `${game.id}:${track.id}`,
     game,
     track,
-    sourceFile: game.id === "arkadrum.asm" ? "arkanoid.asm" : game.id,
+    sourceFile: game.sourceFile || game.id,
+    hudRows: game.hudRows || [],
     drum: {
       available: hasDrums,
-      symbol: hasDrums ? "seqPC" : null,
-      sourceFile: game.id === "arkadrum.asm" ? "arkadrum.asm" : game.id,
+      symbol: hasDrums ? drumMeta.symbol : null,
+      fallbackAddr: hasDrums ? (drumMeta.fallbackAddr ?? null) : null,
+      sourceFile: drumMeta?.sourceFile || game.id,
     },
     pcSymbols: pcSyms,
     morse: {
-      available: game.id === "rambload.asm" || Boolean(track && track.mode === "morse_solo"),
+      available: hasMorse,
+      secret: hasMorse ? morseSecret : null,
     },
   };
 }
@@ -530,10 +540,10 @@ export function createWorkbenchPlayer({
     const asm = getAssembled(game.id);
     let arkanoidMem;
     let arkanoidSymbols;
-    if (game.id === "arkadrum.asm" && track.withDrums) {
-      const arkanoid = getAssembled("arkanoid.asm");
-      arkanoidMem = arkanoid.mem;
-      arkanoidSymbols = arkanoid.symbols;
+    if (game.companionSourceFile && track.withDrums) {
+      const companion = getAssembled(game.companionSourceFile);
+      arkanoidMem = companion.mem;
+      arkanoidSymbols = companion.symbols;
     }
 
     lastLoadMessage = {

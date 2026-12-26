@@ -798,6 +798,9 @@ export function createFakePlayer(options = {}) {
   }
 
   getOrAssemble(activeGame.id);
+  if (currentSession.sourceFile !== activeGame.id) {
+    getOrAssemble(currentSession.sourceFile);
+  }
 
   const ram = new Uint8Array(65536);
   // Default sequence pointers in zero page so PC readouts format valid addresses
@@ -872,6 +875,9 @@ export function createFakePlayer(options = {}) {
       activeTrack = t;
       currentSession = buildSessionDescriptor(g, t);
       getOrAssemble(g.id);
+      if (currentSession.sourceFile !== g.id) {
+        getOrAssemble(currentSession.sourceFile);
+      }
       if (currentSession.drum.available) {
         getOrAssemble(currentSession.drum.sourceFile);
       }

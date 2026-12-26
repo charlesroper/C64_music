@@ -3489,3 +3489,144 @@ test("idle render loop skips canvas repaints and DOM writes when paused or hidde
     harness.restoreGlobals();
   }
 });
+
+test("paused Track Load repaints immediately on Idle Render Path via session.id", () => {
+  const harness = createBrowserHarness({ hardwareSampleRate: 44100 });
+  const player = createFakePlayer({ isPlaying: false });
+  const view = createWorkbenchView({
+    document: globalThis.document,
+    elements: harness.elementsById,
+    player,
+  });
+
+  try {
+    let putImageDataCount = 0;
+    const c64Canvas = harness.elementsById.get("c64-monitor-canvas");
+    c64Canvas.getContext("2d").putImageData = () => {
+      putImageDataCount++;
+    };
+
+    let scopeStrokeCount = 0;
+    const scopeEl = harness.elementsById.get("scope-v0");
+    const origStroke = scopeEl.getContext("2d").stroke;
+    scopeEl.getContext("2d").stroke = (...args) => {
+      scopeStrokeCount++;
+      return origStroke(...args);
+    };
+
+    // Flush initial paused frame, then verify idle path skips redundant draws
+    harness.stepAnimationFrame();
+    putImageDataCount = 0;
+    scopeStrokeCount = 0;
+    harness.stepAnimationFrame();
+    assert.equal(putImageDataCount, 0);
+    assert.equal(scopeStrokeCount, 0);
+
+    // Paused Track Load with unchanged frameCount must trigger an immediate repaint
+    const nextSession = player.selectTrack("arkadrum.asm", "arkd-title", { autoPlay: false });
+    assert.equal(nextSession.id, "arkadrum.asm:arkd-title");
+    assert.ok(player.getAssembled("arkanoid.asm"), "createFakePlayer must pre-assemble sourceFile");
+
+    harness.stepAnimationFrame();
+    assert.ok(putImageDataCount > 0, "Paused Track Load must repaint C64 monitor canvas");
+    assert.ok(scopeStrokeCount > 0, "Paused Track Load must repaint oscilloscope");
+
+    // Subsequent paused frame returns to the Idle Render Path
+    putImageDataCount = 0;
+    scopeStrokeCount = 0;
+    harness.stepAnimationFrame();
+    assert.equal(putImageDataCount, 0, "Second frame after paused Track Load must be idle");
+    assert.equal(scopeStrokeCount, 0, "Second frame after paused Track Load must be idle");
+  } finally {
+    view.destroy();
+    harness.restoreGlobals();
+  }
+});
+
+test("HUD Row Guide, Morse Transmission, and drum fallback render purely from Track Session", () => {
+  const harness = createBrowserHarness({ hardwareSampleRate: 44100 });
+  const player = createFakePlayer({ isPlaying: false });
+  const view = createWorkbenchView({
+    document: globalThis.document,
+    elements: harness.elementsById,
+    player,
+  });
+
+  try {
+    const customGame = {
+      id: "wizball.asm",
+      title: "Custom Routine",
+      year: "1988",
+      date: "1 January 1988",
+      developer: "Ocean",
+      composer: "Martin Galway",
+      badge: "Custom",
+      summary: "Custom test routine.",
+      architecture: {
+        org: "$1000",
+        zeroPage: "$0062",
+        refreshRates: "50Hz",
+        pcSymbols: ["PC0", "PC1", "PC2", "dPC"],
+      },
+      tracks: [
+        {
+          id: "custom-track",
+          name: "Custom Track",
+          category: "music",
+          hz: 50,
+          durationHint: "Loops",
+          description: "Custom test track.",
+        },
+      ],
+    };
+    const customSession = {
+      id: "wizball.asm:custom-track",
+      game: customGame,
+      track: customGame.tracks[0],
+      sourceFile: "wizball.asm",
+      hudRows: [
+        { row: 2, text: "ROW 2: CUSTOM SESSION GUIDE" },
+        { row: 2, text: "CUSTOM RIGHT", right: true },
+      ],
+      drum: {
+        available: true,
+        symbol: "customDrumPC",
+        fallbackAddr: 0x62,
+        sourceFile: "wizball.asm",
+      },
+      pcSymbols: ["PC0", "PC1", "PC2"],
+      morse: {
+        available: true,
+        secret: "GALWAY",
+      },
+    };
+
+    view.renderSession(customSession);
+
+    const hudTags = globalThis.document.querySelectorAll("#hud-guide-overlay .hudGuide-tag");
+    assert.deepEqual(
+      hudTags.map((el) => el.textContent),
+      ["ROW 2: CUSTOM SESSION GUIDE", "CUSTOM RIGHT"],
+    );
+    assert.equal(hudTags[1].classList.contains("hudGuide-tag--right"), true);
+
+    const morseBanner = harness.elementsById.get("morse-banner");
+    const morseReadout = harness.elementsById.get("morse-state-readout");
+    const morseStream = harness.elementsById.get("morse-stream");
+    assert.equal(morseBanner.classList.contains("hidden"), false);
+    assert.equal(morseReadout.textContent, "CHAR 1/6: 'G'");
+    assert.match(morseStream.innerHTML, />G<\/span>.*>Y<\/span>/);
+
+    const tel = player.getTelemetry();
+    tel.ram[0x62] = 0x34;
+    tel.ram[0x63] = 0x12;
+    tel.morseIndex = 2;
+    view.renderTelemetry(tel);
+
+    assert.equal(morseReadout.textContent, "CHAR 3/6: 'L'");
+    assert.equal(harness.elementsById.get("seq-pc").textContent, "DRUM: $1234");
+  } finally {
+    view.destroy();
+    harness.restoreGlobals();
+  }
+});
