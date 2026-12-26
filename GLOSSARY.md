@@ -34,7 +34,7 @@ The main-thread time spent inside one rendered Workbench View frame, from teleme
 _Avoid_: frame time, render time
 
 **Track Session**:
-A track configuration descriptor defining the active game, tune, source file, drum routine availability, and program counter symbols.
+A self-describing track descriptor built from the catalogue, carrying the session identifier, active game, tune, source file, **HUD Row Guide** layout, drum routine availability and routing, **Morse Transmission** details, and program counter symbols.
 _Avoid_: Song selection, track model
 
 **Loader Adapter**:
