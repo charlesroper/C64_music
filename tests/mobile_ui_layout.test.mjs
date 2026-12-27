@@ -1416,7 +1416,7 @@ test("Winamp pixel fonts are self-hosted, swap-displayed, and assigned to the li
   const { cssText } = loadLinkedStylesheets();
   const fontCss = fs.readFileSync(path.join(ROOT, "src/styles/winamp-fonts.css"), "utf8");
   const fontFaces = parseFontFaces(fontCss);
-  assert.ok(fontFaces.length >= 4, "winamp-fonts.css must declare the pixel font faces");
+  assert.ok(fontFaces.length >= 7, "winamp-fonts.css must declare the self-hosted font faces");
   for (const face of fontFaces) {
     assert.equal(face.fontDisplaySwap, true, `${face.family} must use font-display: swap`);
     assert.equal(face.format, "woff2", `${face.family} must load WOFF2 format`);
@@ -1444,7 +1444,7 @@ test("Winamp pixel fonts are self-hosted, swap-displayed, and assigned to the li
   const desktop = { width: 1440, height: 900 };
   const mobile = { width: 390, height: 844 };
   const winampTokens = computeStyleForExactSelectors(rules, [".winampTheme"], desktop);
-  assert.match(winampTokens["--font-winamp-label"], /Silkscreen/);
+  assert.equal(winampTokens["--font-winamp-label"], undefined);
   assert.match(winampTokens["--font-winamp-readout"], /Pixelify Sans/);
 
   for (const selector of [
@@ -1468,19 +1468,24 @@ test("Winamp pixel fonts are self-hosted, swap-displayed, and assigned to the li
     const style = computeStyleForExactSelectors(rules, [selector], desktop);
     assert.equal(
       style["font-family"],
-      "var(--font-winamp-label)",
-      `${selector} must use Silkscreen`,
+      "var(--font-winamp-readout)",
+      `${selector} must use Pixelify Sans`,
     );
     assert.equal(style["letter-spacing"], "0", `${selector} must keep pixel-grid letter spacing`);
     const size = Number.parseFloat(style["font-size"]);
     assert.ok(
-      Number.isInteger(size) && [8, 9, 10, 16].includes(size),
-      `${selector} must use a crisp Silkscreen size, got ${style["font-size"]}`,
+      Number.isInteger(size) && [11, 12, 16].includes(size),
+      `${selector} must use a readable Pixelify Sans size, got ${style["font-size"]}`,
+    );
+    const weight = Number.parseInt(style["font-weight"], 10);
+    assert.ok(
+      [500, 700].includes(weight),
+      `${selector} must use a shipped Pixelify Sans weight, got ${style["font-weight"]}`,
     );
   }
   assert.equal(
     computeStyleForExactSelectors(rules, [".winampTheme .modal-title"], mobile)["font-size"],
-    "10px",
+    "12px",
   );
   for (const selector of [
     ".winampTheme .sourceToolbar-select",
@@ -1528,7 +1533,7 @@ test("Winamp pixel fonts are self-hosted, swap-displayed, and assigned to the li
 
   for (const rule of rules) {
     const family = rule.decls["font-family"] ?? "";
-    if (!/(?:Silkscreen|Pixelify Sans|--font-winamp-)/.test(family)) continue;
+    if (!/(?:Pixelify Sans|--font-winamp-)/.test(family)) continue;
     for (const part of rule.selector.split(",").map((s) => s.trim())) {
       assert.ok(
         part === ".winampTheme" || part.startsWith(".winampTheme "),
@@ -1564,7 +1569,7 @@ test("Winamp pixel fonts are self-hosted, swap-displayed, and assigned to the li
   ]) {
     const baseStyle = computeStyleForExactSelectors(rules, [baseSelector], desktop);
     assert.ok(
-      !/Silkscreen|Pixelify Sans|--font-winamp-/.test(baseStyle["font-family"] ?? ""),
+      !/Pixelify Sans|--font-winamp-/.test(baseStyle["font-family"] ?? ""),
       `${baseSelector} default edition must keep its sans or mono font`,
     );
   }
@@ -1582,7 +1587,7 @@ test("Winamp pixel fonts are self-hosted, swap-displayed, and assigned to the li
   ]) {
     const style = computeStyleForExactSelectors(rules, [untouched], desktop);
     assert.ok(
-      !/Silkscreen|Pixelify Sans/.test(style["font-family"] ?? ""),
+      !/Pixelify Sans/.test(style["font-family"] ?? ""),
       `${untouched} must not use pixel fonts`,
     );
   }

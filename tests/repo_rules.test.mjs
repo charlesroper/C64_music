@@ -1229,15 +1229,15 @@ test("CSS architecture guardrails reject ID selectors, !important, oversized mod
 
   const fontFaceCss = [
     "@font-face {",
-    '  font-family: "Silkscreen";',
-    '  src: url("../../assets/fonts/silkscreen/Silkscreen-Regular.woff2") format("woff2");',
+    '  font-family: "Pixelify Sans";',
+    '  src: url("../../assets/fonts/pixelify-sans/PixelifySans-Medium.woff2") format("woff2");',
     "  font-display: swap;",
     "}",
     "@layer tokens {",
-    "  .winampTheme { --font-winamp-label: Silkscreen, sans-serif; }",
+    "  .winampTheme { --font-winamp-readout: Pixelify Sans, sans-serif; }",
     "}",
     "@layer modules {",
-    "  .winampTheme .panel-title { font-family: var(--font-winamp-label); }",
+    "  .winampTheme .panel-title { font-family: var(--font-winamp-readout); }",
     "}",
   ].join("\n");
   assert.deepEqual(findCssModuleViolations("src/styles/winamp-fonts.css", fontFaceCss), []);
@@ -1386,17 +1386,18 @@ test("Winamp pixel fonts load from self-hosted assets with OFL licences and no G
   const fontCss = fs.readFileSync(path.join(ROOT, "src/styles/winamp-fonts.css"), "utf8");
   const fontFaces = parseFontFaces(fontCss);
   assert.ok(
-    fontFaces.length >= 4,
-    "winamp-fonts.css must declare the Silkscreen and Pixelify Sans faces",
+    fontFaces.length >= 7,
+    "winamp-fonts.css must declare the Commit Mono, Pixelify Sans and Syne faces",
   );
   assert.deepEqual([...new Set(fontFaces.map((face) => face.family))].sort(), [
+    "Commit Mono",
     "Pixelify Sans",
-    "Silkscreen",
+    "Syne",
   ]);
   assert.deepEqual(findFontFaceViolations(fontCss), []);
 
   const { directories, violations: licenceViolations } = findFontLicenceViolations();
-  assert.deepEqual(directories, ["pixelify-sans", "silkscreen"]);
+  assert.deepEqual(directories, ["commit-mono", "pixelify-sans", "syne"]);
   assert.deepEqual(licenceViolations, []);
 
   const sources = [
@@ -1412,7 +1413,7 @@ test("Winamp pixel fonts load from self-hosted assets with OFL licences and no G
   assert.deepEqual(externalViolations, [], "No page or stylesheet may load Google Fonts");
 
   const validFaceCss =
-    '@font-face { font-family: "Silkscreen"; src: url("../../assets/fonts/silkscreen/Silkscreen-Regular.woff2") format("woff2"); font-display: swap; }';
+    '@font-face { font-family: "Pixelify Sans"; src: url("../../assets/fonts/pixelify-sans/PixelifySans-Medium.woff2") format("woff2"); font-display: swap; }';
   const okOptions = { fontExists: () => true, readMagic: () => "wOF2" };
   assert.deepEqual(findFontFaceViolations(validFaceCss, okOptions), []);
   assert.ok(
@@ -1424,7 +1425,7 @@ test("Winamp pixel fonts load from self-hosted assets with OFL licences and no G
   assert.ok(
     findFontFaceViolations(
       validFaceCss.replace(
-        "../../assets/fonts/silkscreen/Silkscreen-Regular.woff2",
+        "../../assets/fonts/pixelify-sans/PixelifySans-Medium.woff2",
         "https://example.com/Test.woff2",
       ),
       okOptions,
@@ -1446,7 +1447,7 @@ test("Winamp pixel fonts load from self-hosted assets with OFL licences and no G
   assert.equal(
     findExternalFontRequestViolations(
       "index.html",
-      '<link href="https://fonts.googleapis.com/css2?family=Silkscreen">',
+      '<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans">',
     ).length,
     1,
     "Google Fonts guardrail must reject external font URLs",

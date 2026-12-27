@@ -188,12 +188,18 @@ async function checkFontLoading(context, baseUrl) {
     await page.goto(baseUrl);
     await waitForWorkbenchReady(page);
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(fontRequests.length, 0, "Default edition must not fetch WOFF2 font files");
+    assert.ok(
+      fontRequests.every((url) => url.includes("/commit-mono/") || url.includes("/syne/")),
+      `Default edition must not fetch Winamp pixel fonts (got ${fontRequests.join(", ")})`,
+    );
 
     await page.evaluate(() => document.getElementById("btn-winamp-theme").click());
     await page.waitForFunction(() => document.body.classList.contains("winampTheme"));
     await page.evaluate(() => document.fonts.ready);
-    assert.ok(fontRequests.length > 0, "Winamp Edition must fetch self-hosted WOFF2 font files");
+    assert.ok(
+      fontRequests.some((url) => url.includes("/pixelify-sans/")),
+      "Winamp Edition must fetch self-hosted Pixelify Sans WOFF2 font files",
+    );
     const loadedFaces = await page.evaluate(
       () => [...document.fonts].filter((font) => font.status === "loaded").length,
     );

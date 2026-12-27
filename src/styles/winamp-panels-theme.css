@@ -164,6 +164,7 @@
 
   .winampTheme .sourceViewer,
   .winampTheme .sourceEditor {
+    font-family: "Commit Mono", var(--font-fixed);
     background: #000000;
   }
 

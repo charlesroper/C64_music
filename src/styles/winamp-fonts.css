@@ -1,21 +1,45 @@
 /* ============================================================================
-   Winamp Fonts: Pixel Faces and Scoped Assignments
-   Declares Silkscreen and Pixelify Sans faces and maps titles, labels,
+   Winamp Fonts: Self-Hosted Faces and Scoped Assignments
+   Declares Commit Mono and Pixelify Sans faces and maps Winamp titles, labels,
    readouts, and badges under scoped .winampTheme selectors.
    ============================================================================ */
 
-/* Self-hosted faces live under assets/fonts. Browsers fetch them only for .winampTheme elements. */
+/* Self-hosted faces live under assets/fonts. Commit Mono and Syne serve the default tokens; Pixelify Sans loads only for .winampTheme elements. */
 @font-face {
-  font-family: "Silkscreen";
-  src: url("../../assets/fonts/silkscreen/Silkscreen-Regular.woff2") format("woff2");
+  font-family: "Syne";
+  src: url("../../assets/fonts/syne/Syne-Regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Silkscreen";
-  src: url("../../assets/fonts/silkscreen/Silkscreen-Bold.woff2") format("woff2");
+  font-family: "Syne";
+  src: url("../../assets/fonts/syne/Syne-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Syne";
+  src: url("../../assets/fonts/syne/Syne-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Commit Mono";
+  src: url("../../assets/fonts/commit-mono/CommitMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Commit Mono";
+  src: url("../../assets/fonts/commit-mono/CommitMono-Bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -39,31 +63,30 @@
 
 @layer tokens {
   .winampTheme {
-    --font-winamp-label: "Silkscreen", Arial, "Liberation Sans", Tahoma, sans-serif;
     --font-winamp-readout: "Pixelify Sans", Arial, "Liberation Sans", Tahoma, sans-serif;
   }
 }
 
 @layer modules {
-  /* CAUTION: Keep 9px Silkscreen Bold and 12px line height on Winamp panel titles. Smaller or wider metrics otherwise rewrap headers and move panels. */
+  /* CAUTION: Keep 12px Pixelify Sans Bold and 12px line height on Winamp panel titles. Larger metrics otherwise rewrap headers and move panels. */
   .winampTheme .panel-title {
-    font-family: var(--font-winamp-label);
-    font-size: 9px;
+    font-family: var(--font-winamp-readout);
+    font-size: 12px;
     font-weight: 700;
     line-height: 12px;
     letter-spacing: 0;
   }
 
   .winampTheme .modal-title {
-    font-family: var(--font-winamp-label);
+    font-family: var(--font-winamp-readout);
     font-size: 16px;
     font-weight: 700;
     letter-spacing: 0;
   }
 
   .winampTheme .modal-sectionTitle {
-    font-family: var(--font-winamp-label);
-    font-size: 10px;
+    font-family: var(--font-winamp-readout);
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0;
   }
@@ -71,22 +94,22 @@
   .winampTheme .hardwareControls-label,
   .winampTheme .sidStrip-label,
   .winampTheme .c64KeyInjector-label {
-    font-family: var(--font-winamp-label);
-    font-size: 8px;
-    font-weight: 400;
+    font-family: var(--font-winamp-readout);
+    font-size: 11px;
+    font-weight: 500;
     letter-spacing: 0;
   }
 
   .winampTheme .sidStrip-groupTag {
-    font-family: var(--font-winamp-label);
-    font-size: 8px;
+    font-family: var(--font-winamp-readout);
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0;
   }
 
   .winampTheme .topBar-accent {
-    font-family: var(--font-winamp-label);
-    font-size: 10px;
+    font-family: var(--font-winamp-readout);
+    font-size: 12px;
     font-weight: 700;
     line-height: 14px;
     letter-spacing: 0;
@@ -94,8 +117,8 @@
 
   .winampTheme .helpPopover-title,
   .winampTheme .topBar-menuTitle {
-    font-family: var(--font-winamp-label);
-    font-size: 9px;
+    font-family: var(--font-winamp-readout);
+    font-size: 12px;
     font-weight: 700;
     line-height: 14px;
     letter-spacing: 0;
@@ -106,40 +129,40 @@
   }
 
   .winampTheme .toggleLabel {
-    font-family: var(--font-winamp-label);
-    font-size: 8px;
-    font-weight: 400;
+    font-family: var(--font-winamp-readout);
+    font-size: 11px;
+    font-weight: 500;
     line-height: 11px;
     letter-spacing: 0;
   }
 
   .winampTheme .voiceCard-name {
-    font-family: var(--font-winamp-label);
-    font-size: 8px;
+    font-family: var(--font-winamp-readout);
+    font-size: 11px;
     font-weight: 700;
     line-height: 12px;
     letter-spacing: 0;
   }
 
   .winampTheme .telemetrySummary-label {
-    font-family: var(--font-winamp-label);
-    font-size: 8px;
-    font-weight: 400;
+    font-family: var(--font-winamp-readout);
+    font-size: 11px;
+    font-weight: 500;
     line-height: 11px;
     letter-spacing: 0;
   }
 
   .winampTheme .statsPanel-title {
-    font-family: var(--font-winamp-label);
-    font-size: 9px;
+    font-family: var(--font-winamp-readout);
+    font-size: 12px;
     font-weight: 700;
     line-height: 14px;
     letter-spacing: 0;
   }
 
   .winampTheme .statsPanel-groupTitle {
-    font-family: var(--font-winamp-label);
-    font-size: 8px;
+    font-family: var(--font-winamp-readout);
+    font-size: 11px;
     font-weight: 700;
     line-height: 11px;
     letter-spacing: 0;
@@ -174,9 +197,9 @@
   }
 
   .winampTheme .mobileTabs-button {
-    font-family: var(--font-winamp-label);
-    font-size: 8px;
-    font-weight: 400;
+    font-family: var(--font-winamp-readout);
+    font-size: 11px;
+    font-weight: 500;
     line-height: 11px;
     letter-spacing: 0;
   }
@@ -237,7 +260,7 @@
 
   @media (max-width: 820px) {
     .winampTheme .modal-title {
-      font-size: 10px;
+      font-size: 12px;
     }
 
     .winampTheme .sourceToolbar-select,
