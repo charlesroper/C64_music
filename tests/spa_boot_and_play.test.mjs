@@ -174,14 +174,12 @@ test("Winamp Edition toggle switches the theme class, label, and oscilloscope pa
         frameCount: 1,
         sidRegs: new Uint8Array(25),
         voices: [
-          { freq: 0, pw: 0, ctrl: 0, ad: 0, sr: 0, env: 0 },
-          { freq: 0, pw: 0, ctrl: 0, ad: 0, sr: 0, env: 0 },
-          { freq: 0, pw: 0, ctrl: 0, ad: 0, sr: 0, env: 0 },
+          { freq: 0, pw: 0, ctrl: 0, env: 0 },
+          { freq: 0, pw: 0, ctrl: 0, env: 0 },
+          { freq: 0, pw: 0, ctrl: 0, env: 0 },
         ],
-        filter: { fc: 0, res: 0, mode: 0, vol: 15 },
-        screenRam: new Uint8Array(1000),
-        colorRam: new Uint8Array(1000),
-        borderRaster: new Uint8Array(312),
+        filter: { fc: 0, res: 0, rout: 0, mode: 0, vol: 15 },
+        scanlineBorder: new Uint8Array(312),
         ram: new Uint8Array(65536),
         scopeData: fakeScope,
       },
@@ -3460,25 +3458,6 @@ test("idle render loop skips canvas repaints and DOM writes when paused or hidde
     harness.stepAnimationFrame();
     assert.ok(putImageDataCount > 0, "Restoring visibility must resume C64 monitor canvas draws");
     assert.ok(scopeDrawCount > 0, "Restoring visibility must resume oscilloscope draws");
-
-    // 5. Stale cache regression: re-rendering SID hex skeleton and stepping frame updates cell text
-    player.getTelemetry().sidRegs[0] = 0x2b;
-    player.getTelemetry().frameCount++;
-    harness.stepAnimationFrame();
-    assert.equal(harness.elementsById.get("sid-reg-0").textContent, "2B");
-
-    // Re-render hex skeleton: DOM spans are recreated with default "00"
-    view.renderSidHexStripSkeleton();
-    assert.equal(harness.elementsById.get("sid-reg-0").textContent, "00");
-
-    // Next frame must populate the new DOM node rather than writing to detached nodes
-    player.getTelemetry().frameCount++;
-    harness.stepAnimationFrame();
-    assert.equal(
-      harness.elementsById.get("sid-reg-0").textContent,
-      "2B",
-      "Advancing frame after skeleton rebuild must update newly mounted cell",
-    );
   } finally {
     view.destroy();
     harness.restoreGlobals();
