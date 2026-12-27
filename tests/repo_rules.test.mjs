@@ -643,6 +643,8 @@ const RETIRED_PUBLIC_SYMBOLS = [
   "createAudioContextManager",
   "startTapeSound",
   "onFirstInteraction",
+  "window.__workbenchState",
+  "sourceHtmlCache",
 ];
 
 function findRetiredSymbolViolations(documentName, text, symbols = RETIRED_PUBLIC_SYMBOLS) {
@@ -683,9 +685,9 @@ test("current documentation avoids retired public symbols and behavioural tests 
 
   const negativeDoc = findRetiredSymbolViolations(
     "README.md",
-    "Uses createAudioContextManager and onFirstInteraction.",
+    "Uses createAudioContextManager, onFirstInteraction, window.__workbenchState, and sourceHtmlCache.",
   );
-  assert.equal(negativeDoc.length, 2, "Retired symbol check must reject stale public symbols");
+  assert.equal(negativeDoc.length, 4, "Retired symbol check must reject stale public symbols");
 
   const testsDir = path.join(ROOT, "tests");
   const testFiles = fs

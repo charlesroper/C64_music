@@ -105,6 +105,7 @@ export async function bootWorkbench(options = {}) {
 
   view.setAssets({ directivesText, narrativeText });
   view.setPlayer(player);
+  if (win) win.__workbenchPlayer = player;
 
   const diagnostics = createAudioDiagnosticsOverlay({
     document: doc,
@@ -113,9 +114,6 @@ export async function bootWorkbench(options = {}) {
     getFrameDiagnostics: view.getFrameDiagnostics,
   });
   view.setDiagnostics(diagnostics);
-
-  const led = view.elements.get("status-led");
-  if (led) led.classList.add("topBar-led-isReady");
 
   handoff.attachPlayer(player, prewarm);
 

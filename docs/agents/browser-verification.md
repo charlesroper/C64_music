@@ -63,7 +63,7 @@ The first command prints the keep and remove plan. The second deletes stale Play
 The checks below use the app's own browser contract. They do not depend on Playwright beyond launching a page.
 
 1. Serve the repository over HTTP. Open it from `http://127.0.0.1:<port>/`, never from `file://`.
-2. Wait for `window.__workbenchState.player`. Boot is complete when this object exists and `#play-label` is not `LOADING...`.
+2. Wait for `document.body.dataset.workbenchReady === "true"`. Boot is complete when this attribute is set and `#play-label` is not `LOADING...`. Headless WebKit audio probes can read the live **Player Engine** handle from `window.__workbenchPlayer`.
 3. For UI checks, assert against the mounted DOM. Track rows use `.tunesPanel-item`. Source rows use `.sourceViewer-line`. The C64 monitor is `#c64-monitor-canvas`.
 4. For engine audio, call `player.pullAudioBlock(left, right)` with two `Float32Array` buffers. Playback must be active first. A valid track yields nonzero samples. A peak above 0.1 is the current sanity threshold.
 5. For worklet checks, call `audioContext.audioWorklet.addModule(url)`, create an `AudioWorkletNode`, connect it through a near-silent gain to `destination`, and count `process()` ticks posted over the node port.
