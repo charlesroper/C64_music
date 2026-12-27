@@ -39,6 +39,7 @@ The system follows John Ousterhout's philosophy of deep modules: small, simple i
 **Rule 3.2 (Domain Vocabulary)**:
 * Contributors must adhere to domain concepts defined in `GLOSSARY.md` (e.g. *Player Engine*, *Telemetry Snapshot*, *Workbench View*, *Track Session*, *Loader Adapter*, *Source Index*, *Idle Render Path*, *Seam*).
 * Avoid inventing ad-hoc terms or synonyms.
+* When naming shipped controls in `README.md`, visible sentence-case UI labels required by `tests/repo_rules.test.mjs` (for example, `HUD row guide`) override `GLOSSARY.md` title case.
 **Rule 3.3 (Architectural Decisions)**:
 * Significant architectural seams and trade-offs must be recorded as Architectural Decision Records under `docs/adr/` using the template specified in `.agents/skills/domain-modeling/ADR-FORMAT.md`.
 
@@ -51,6 +52,8 @@ The system follows John Ousterhout's philosophy of deep modules: small, simple i
 * Display refresh rates must clamp to 60 Hz to avoid wasting cycles on high-refresh panels (120 Hz / 144 Hz) for 50 Hz PAL emulation.
 **Rule 4.2 (Telemetry Change Guards)**:
 * Presentation updates must check previous values before modifying DOM elements, hexadecimal register cells, voice classes, or dataset attributes. Redundant identical writes must be zero.
+* Update change-guard caches only after verifying required data and DOM elements exist, so early calls never suppress later valid renders.
+* Check connectivity on cached DOM nodes and canvases (including late-mounted `null` slots) before skipping updates or reusing renderers.
 * Morse code subtitle strings must only re-render when the decoded character index advances.
 **Rule 4.3 (Lazy Assembly and Cache Reuse)**:
 * Historical assembly files must assemble lazily on demand when a game is selected, not eagerly on boot.

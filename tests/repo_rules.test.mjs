@@ -681,6 +681,21 @@ test("current documentation avoids retired public symbols and behavioural tests 
     ...findRetiredSymbolViolations("README.md", readme),
     ...findRetiredSymbolViolations("NARRATIVE.md sections 1 to 7", narrativeCurrent),
   ];
+  for (const [dirRel, ext] of [
+    ["docs/agents", ".md"],
+    ["scripts", ".mjs"],
+  ]) {
+    const dirPath = path.join(ROOT, dirRel);
+    const files = fs
+      .readdirSync(dirPath)
+      .filter((file) => file.endsWith(ext))
+      .sort();
+    for (const file of files) {
+      const relPath = `${dirRel}/${file}`;
+      const content = fs.readFileSync(path.join(dirPath, file), "utf8");
+      docViolations.push(...findRetiredSymbolViolations(relPath, content));
+    }
+  }
   assert.deepEqual(docViolations, [], docViolations.join("\n"));
 
   const negativeDoc = findRetiredSymbolViolations(
