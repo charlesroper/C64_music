@@ -140,6 +140,7 @@ export function createTelemetryDisplay({
   isNtsc = () => false,
   isWinampTheme = () => false,
 } = {}) {
+  let c64Canvas = null;
   let c64Renderer = null;
   let c64RamView = null;
   let c64ScreenRam = null;
@@ -185,6 +186,7 @@ export function createTelemetryDisplay({
   const lastVoiceActive = [null, null, null];
   let lastFilterActive = null;
   let lastMorseActiveIndex = -1;
+  let lastMorseSecret = null;
 
   function isNodeConnected(node) {
     if (!node) return false;
@@ -196,7 +198,7 @@ export function createTelemetryDisplay({
   function hasDetachedSidCell(cells) {
     if (!cells) return true;
     for (let i = 0; i < cells.length; i++) {
-      if (cells[i] && !isNodeConnected(cells[i])) return true;
+      if (!cells[i] || !isNodeConnected(cells[i])) return true;
     }
     return false;
   }
@@ -227,26 +229,42 @@ export function createTelemetryDisplay({
       domCache.grid = getEl("workbench-grid");
     }
     if (hasDetachedSidCell(domCache.sidCells)) {
-      domCache.sidCells = Array.from({ length: 25 }, (_, i) => getEl(`sid-reg-${i}`));
-      lastSidRegs.fill(-1);
+      const prevCells = domCache.sidCells;
+      const nextCells = Array.from({ length: 25 }, (_, i) => getEl(`sid-reg-${i}`));
+      for (let i = 0; i < nextCells.length; i++) {
+        if (!prevCells || prevCells[i] !== nextCells[i]) {
+          lastSidRegs[i] = -1;
+        }
+      }
+      domCache.sidCells = nextCells;
     }
     return domCache;
   }
 
   function getScopeCanvas(id) {
-    if (!scopeCache[id]) {
+    let cached = scopeCache[id];
+    if (!cached || !isNodeConnected(cached.canvas)) {
       const c = getEl(id);
       if (c && typeof c.getContext === "function") {
-        scopeCache[id] = { canvas: c, ctx: c.getContext("2d") };
+        cached = { canvas: c, ctx: c.getContext("2d") };
+        scopeCache[id] = cached;
+      } else {
+        delete scopeCache[id];
+        cached = undefined;
       }
     }
-    return scopeCache[id];
+    return cached;
   }
 
   function ensureC64ScreenCanvas() {
-    if (c64Renderer) return true;
+    if (c64Renderer && isNodeConnected(c64Canvas)) return true;
     const canvas = getEl("c64-monitor-canvas");
-    if (!canvas || typeof canvas.getContext !== "function") return false;
+    if (!canvas || typeof canvas.getContext !== "function") {
+      c64Canvas = null;
+      c64Renderer = null;
+      return false;
+    }
+    c64Canvas = canvas;
     c64Renderer = createC64ScreenRenderer(canvas);
     return Boolean(c64Renderer);
   }
@@ -471,14 +489,14 @@ export function createTelemetryDisplay({
   }
 
   function renderMorseStream(activeIndex) {
-    if (activeIndex === lastMorseActiveIndex) return;
-    lastMorseActiveIndex = activeIndex;
-
     const secret = resolveSession()?.morse?.secret;
     if (!secret) return;
     const container = getEl("morse-stream");
     const readout = getEl("morse-state-readout");
     if (!container || !readout) return;
+    if (activeIndex === lastMorseActiveIndex && secret === lastMorseSecret) return;
+    lastMorseActiveIndex = activeIndex;
+    lastMorseSecret = secret;
 
     let html = "";
     for (let i = 0; i < secret.length; i++) {
@@ -520,6 +538,7 @@ export function createTelemetryDisplay({
     }
     lastFilterActive = null;
     lastMorseActiveIndex = -1;
+    lastMorseSecret = null;
   }
 
   function renderTelemetry(tel) {

@@ -283,7 +283,7 @@ export function createSourceViewer({
       chip.title =
         voice === "seq"
           ? enabled
-            ? "Follow drum sequencer (seqPC)"
+            ? `Follow drum sequencer (${session?.drum?.symbol || "seqPC"})`
             : "No drum sequencer in this song"
           : enabled
             ? `Follow voice ${voice + 1} (PC${voice})`

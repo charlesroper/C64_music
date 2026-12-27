@@ -363,3 +363,133 @@ test("renderTelemetry returns active source lines from player symbols", () => {
     harness.restoreGlobals();
   }
 });
+
+test("renderMorseStream does not latch before secret or container exists and re-renders on secret change", () => {
+  const harness = createBrowserHarness();
+  let session = makeCustomSession({ morse: { available: false, secret: null } });
+  let domReady = false;
+  const display = createTelemetryDisplay({
+    document: globalThis.document,
+    getEl: (id) => {
+      if (!domReady && (id === "morse-stream" || id === "morse-state-readout")) return null;
+      return harness.elementsById.get(id);
+    },
+    getSession: () => session,
+  });
+
+  try {
+    const readout = harness.elementsById.get("morse-state-readout");
+    const stream = harness.elementsById.get("morse-stream");
+
+    // Early call with no secret and no DOM containers must not latch index 0
+    display.renderMorseStream(0);
+
+    // Now secret exists, but DOM container is still absent
+    session = makeCustomSession({ morse: { available: true, secret: "GALWAY" } });
+    display.renderMorseStream(0);
+
+    // Once both secret and containers are present, index 0 must render
+    domReady = true;
+    display.renderMorseStream(0);
+    assert.equal(readout.textContent, "CHAR 1/6: 'G'");
+    assert.match(stream.innerHTML, />G<\/span>.*>Y<\/span>/);
+
+    // Changing secret at the same activeIndex must re-render
+    session = makeCustomSession({ morse: { available: true, secret: "OCEAN" } });
+    display.renderMorseStream(0);
+    assert.equal(readout.textContent, "CHAR 1/5: 'O'");
+    assert.match(stream.innerHTML, />O<\/span>.*>N<\/span>/);
+  } finally {
+    harness.restoreGlobals();
+  }
+});
+
+test("late-mounted SID cells and replaced monitor or scope canvases reconnect cleanly", () => {
+  const harness = createBrowserHarness();
+  const lateCells = new Map();
+  let monitorCanvas = harness.elementsById.get("c64-monitor-canvas");
+  let scopeCanvas = harness.elementsById.get("scope-v0");
+
+  const display = createTelemetryDisplay({
+    document: globalThis.document,
+    getEl: (id) => {
+      if (id === "c64-monitor-canvas") return monitorCanvas;
+      if (id === "scope-v0") return scopeCanvas;
+      if (id.startsWith("sid-reg-")) return lateCells.get(id) ?? null;
+      return harness.elementsById.get(id);
+    },
+  });
+
+  try {
+    const tel = makeSnapshot();
+    tel.sidRegs[0] = 0x5c;
+
+    // Frame 1: SID cell 0 is not yet mounted; monitor and scope draw to initial canvases
+    let oldMonitorBlits = 0;
+    let oldScopeStrokes = 0;
+    monitorCanvas.getContext("2d").putImageData = () => {
+      oldMonitorBlits++;
+    };
+    const origOldStroke = scopeCanvas.getContext("2d").stroke;
+    scopeCanvas.getContext("2d").stroke = (...args) => {
+      oldScopeStrokes++;
+      return origOldStroke(...args);
+    };
+
+    display.renderTelemetry(tel);
+    assert.equal(oldMonitorBlits, 1);
+    assert.ok(oldScopeStrokes > 0);
+
+    // Late-mount sid-reg-0 and verify next render populates it immediately
+    const cell0 = globalThis.document.createElement("span");
+    cell0.id = "sid-reg-0";
+    cell0.textContent = "00";
+    harness.elementsById.get("sid-hex-cells").appendChild(cell0);
+    lateCells.set("sid-reg-0", cell0);
+
+    // Replace both monitor and scope canvases by detaching old nodes and mounting new ones
+    if (monitorCanvas.parentElement) monitorCanvas.parentElement.innerHTML = "";
+    else monitorCanvas._isConnected = false;
+    assert.equal(monitorCanvas.isConnected, false);
+
+    if (scopeCanvas.parentElement) scopeCanvas.parentElement.innerHTML = "";
+    else scopeCanvas._isConnected = false;
+    assert.equal(scopeCanvas.isConnected, false);
+
+    const newMonitor = globalThis.document.createElement("canvas");
+    newMonitor.id = "c64-monitor-canvas";
+    newMonitor.width = 384;
+    newMonitor.height = 272;
+    let newMonitorBlits = 0;
+    const newMonitorCtx = newMonitor.getContext("2d");
+    newMonitorCtx.putImageData = () => {
+      newMonitorBlits++;
+    };
+    monitorCanvas = newMonitor;
+
+    const newScope = globalThis.document.createElement("canvas");
+    newScope.id = "scope-v0";
+    newScope.width = 256;
+    newScope.height = 64;
+    let newScopeStrokes = 0;
+    const newScopeCtx = newScope.getContext("2d");
+    const origNewStroke = newScopeCtx.stroke;
+    newScopeCtx.stroke = (...args) => {
+      newScopeStrokes++;
+      return origNewStroke(...args);
+    };
+    scopeCanvas = newScope;
+
+    oldMonitorBlits = 0;
+    oldScopeStrokes = 0;
+    display.renderTelemetry(tel);
+
+    assert.equal(cell0.textContent, "5C", "Late-mounted SID cell must receive current value");
+    assert.equal(oldMonitorBlits, 0, "Detached monitor canvas must not be blitted");
+    assert.equal(newMonitorBlits, 1, "Replacement monitor canvas must be blitted");
+    assert.equal(oldScopeStrokes, 0, "Detached scope canvas must not be drawn");
+    assert.ok(newScopeStrokes > 0, "Replacement scope canvas must be drawn");
+  } finally {
+    harness.restoreGlobals();
+  }
+});

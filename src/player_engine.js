@@ -538,12 +538,12 @@ export function createWorkbenchPlayer({
     state.activeTrackId = track.id;
 
     const asm = getAssembled(game.id);
-    let arkanoidMem;
-    let arkanoidSymbols;
+    let companionMem;
+    let companionSymbols;
     if (game.companionSourceFile && track.withDrums) {
       const companion = getAssembled(game.companionSourceFile);
-      arkanoidMem = companion.mem;
-      arkanoidSymbols = companion.symbols;
+      companionMem = companion.mem;
+      companionSymbols = companion.symbols;
     }
 
     lastLoadMessage = {
@@ -552,8 +552,8 @@ export function createWorkbenchPlayer({
       track,
       mem: asm.mem,
       symbols: asm.symbols,
-      arkanoidMem,
-      arkanoidSymbols,
+      arkanoidMem: companionMem,
+      arkanoidSymbols: companionSymbols,
       autoPlay,
     };
     transport.send(lastLoadMessage);

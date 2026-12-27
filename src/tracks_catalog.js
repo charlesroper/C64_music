@@ -4,35 +4,26 @@
 
 const COMMON_HUD_TIMER = { row: 1, text: "ROW 1: TIMER (MM-SS-CC)" };
 
-const WIZBALL_HUD_ROWS = [
-  { row: 0, text: "ROW 0: ZERO0 ($04-$1C) PC0..2, CLOCK0..2" },
-  { row: 0, text: "SPEED (Refsp) & CH (YYY)", right: true },
-  COMMON_HUD_TIMER,
-  { row: 3, text: "ROW 3: D0 (Voice 1 Datablock)" },
-  { row: 6, text: "ROW 6: D1 (Voice 2 Datablock)" },
-  { row: 9, text: "ROW 9: D2 (Voice 3 Datablock)" },
-  { row: 12, text: "ROW 12: CUTST (Filter Preset)" },
-  { row: 15, text: "ROW 15: S0 (Voice 1 Soundblock)" },
-  { row: 17, text: "ROW 17: S1 (Voice 2 Soundblock)" },
-  { row: 19, text: "ROW 19: S2 (Voice 3 Soundblock)" },
-  { row: 21, text: "ROW 21: CUT (Active Cutoff)" },
-  { row: 24, text: "ROW 24: IDRT & MFL0..2 Flags" },
-];
+function createStandardHudRows(zeroPageLabel) {
+  return [
+    { row: 0, text: `ROW 0: ${zeroPageLabel} PC0..2, CLOCK0..2` },
+    { row: 0, text: "SPEED (Refsp) & CH (YYY)", right: true },
+    COMMON_HUD_TIMER,
+    { row: 3, text: "ROW 3: D0 (Voice 1 Datablock)" },
+    { row: 6, text: "ROW 6: D1 (Voice 2 Datablock)" },
+    { row: 9, text: "ROW 9: D2 (Voice 3 Datablock)" },
+    { row: 12, text: "ROW 12: CUTST (Filter Preset)" },
+    { row: 15, text: "ROW 15: S0 (Voice 1 Soundblock)" },
+    { row: 17, text: "ROW 17: S1 (Voice 2 Soundblock)" },
+    { row: 19, text: "ROW 19: S2 (Voice 3 Soundblock)" },
+    { row: 21, text: "ROW 21: CUT (Active Cutoff)" },
+    { row: 24, text: "ROW 24: IDRT & MFL0..2 Flags" },
+  ];
+}
 
-const ARKANOID_HUD_ROWS = [
-  { row: 0, text: "ROW 0: ZER0 ($10-$2E) PC0..2, CLOCK0..2" },
-  { row: 0, text: "SPEED (Refsp) & CH (YYY)", right: true },
-  COMMON_HUD_TIMER,
-  { row: 3, text: "ROW 3: D0 (Voice 1 Datablock)" },
-  { row: 6, text: "ROW 6: D1 (Voice 2 Datablock)" },
-  { row: 9, text: "ROW 9: D2 (Voice 3 Datablock)" },
-  { row: 12, text: "ROW 12: CUTST (Filter Preset)" },
-  { row: 15, text: "ROW 15: S0 (Voice 1 Soundblock)" },
-  { row: 17, text: "ROW 17: S1 (Voice 2 Soundblock)" },
-  { row: 19, text: "ROW 19: S2 (Voice 3 Soundblock)" },
-  { row: 21, text: "ROW 21: CUT (Active Cutoff)" },
-  { row: 24, text: "ROW 24: IDRT & MFL0..2 Flags" },
-];
+const WIZBALL_HUD_ROWS = createStandardHudRows("ZERO0 ($04-$1C)");
+
+const ARKANOID_HUD_ROWS = createStandardHudRows("ZER0 ($10-$2E)");
 
 export const GAME_FILES = [
   {

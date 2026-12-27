@@ -74,6 +74,7 @@ export function createWorkbenchView({
   let directivesText = assets?.directivesText || "";
   let narrativeText = assets?.narrativeText || "";
   let currentSession = null;
+  let lastPlayerSession = activePlayer?.getSession?.() || null;
   let activeFilter = "all";
   let fallbackLatencyHint = resolveLatencyHint(player?.getState?.().latencyHint ?? latencyHint);
   let activeDiagnostics = null;
@@ -275,7 +276,7 @@ export function createWorkbenchView({
     });
   }
 
-  function renderSource(gameId, _options = {}) {
+  function renderSource(gameId) {
     sourceViewer.renderSource(gameId);
   }
 
@@ -322,6 +323,7 @@ export function createWorkbenchView({
     resetTelemetryCaches();
     const prevGameId = currentSession?.game?.id ?? null;
     currentSession = session;
+    lastPlayerSession = activePlayer?.getSession?.() || null;
     const { game, track } = session;
 
     renderGameList();
@@ -378,6 +380,8 @@ export function createWorkbenchView({
 
   function setPlayer(newPlayer) {
     activePlayer = newPlayer || null;
+    lastPlayerSession = activePlayer?.getSession?.() || null;
+    if (lastPlayerSession) currentSession = lastPlayerSession;
     syncReadiness(activePlayer);
     const playerMode = activePlayer?.getState?.().latencyHint;
     if (playerMode) {
@@ -874,6 +878,16 @@ export function createWorkbenchView({
     rafId = win.requestAnimationFrame(renderFrameLoop);
   }
 
+  function syncSessionFromPlayer() {
+    const playerSession = activePlayer?.getSession?.() || null;
+    if (playerSession && playerSession !== lastPlayerSession) {
+      currentSession = playerSession;
+      lastPlayerSession = playerSession;
+      telemetryDisplay.renderHudGuideOverlay();
+    }
+    return playerSession;
+  }
+
   function renderFrameLoop(timestamp) {
     rafId = null;
     if (!isRenderLoopActive()) return;
@@ -891,7 +905,8 @@ export function createWorkbenchView({
     const frameStarted = nowMs();
     const isPlaying = Boolean(activePlayer.getState().isPlaying);
     const tel = activePlayer.getTelemetry();
-    const sessionId = activePlayer.getSession?.()?.id ?? currentSession?.id ?? null;
+    const playerSession = syncSessionFromPlayer();
+    const sessionId = currentSession?.id ?? playerSession?.id ?? null;
 
     if (
       !isPlaying &&
@@ -914,10 +929,11 @@ export function createWorkbenchView({
 
   function paintCurrentTelemetry() {
     if (!activePlayer) return;
+    const playerSession = syncSessionFromPlayer();
     const tel = activePlayer.getTelemetry();
     if (!tel) return;
     lastRenderedFrame = tel.frameCount;
-    lastRenderedSessionId = activePlayer.getSession?.()?.id ?? currentSession?.id ?? null;
+    lastRenderedSessionId = currentSession?.id ?? playerSession?.id ?? null;
     renderTelemetry(tel);
   }
 

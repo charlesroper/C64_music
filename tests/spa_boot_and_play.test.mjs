@@ -3677,3 +3677,50 @@ test("HUD Row Guide, Morse Transmission, and drum fallback render purely from Tr
     harness.restoreGlobals();
   }
 });
+
+test("paused player.selectTrack syncs session and HUD Row Guide without view.renderSession while preserving explicit custom sessions", () => {
+  const harness = createBrowserHarness({ hardwareSampleRate: 44100 });
+  const player = createFakePlayer({ isPlaying: false });
+  const view = createWorkbenchView({
+    document: globalThis.document,
+    elements: harness.elementsById,
+    player,
+  });
+
+  try {
+    harness.stepAnimationFrame();
+    const initialHud = globalThis.document
+      .querySelectorAll("#hud-guide-overlay .hudGuide-tag")
+      .map((el) => el.textContent);
+    assert.ok(initialHud.some((text) => text.includes("ZERO0")));
+
+    // Paused player.selectTrack without calling view.renderSession
+    const nextSession = player.selectTrack("greenberet.asm", "gb-title", { autoPlay: false });
+    assert.equal(nextSession.game.id, "greenberet.asm");
+
+    harness.stepAnimationFrame();
+    const updatedHud = globalThis.document
+      .querySelectorAll("#hud-guide-overlay .hudGuide-tag")
+      .map((el) => el.textContent);
+    assert.ok(
+      updatedHud.some((text) => text.includes("A0..SZ Zero Page")),
+      `Expected Green Beret HUD Row Guide after paused selectTrack, got ${JSON.stringify(updatedHud)}`,
+    );
+
+    // Explicit view.renderSession(customSession) must not be clobbered by unchanged player session
+    const customSession = {
+      ...nextSession,
+      id: "custom.asm:override",
+      hudRows: [{ row: 4, text: "ROW 4: EXPLICIT OVERRIDE" }],
+    };
+    view.renderSession(customSession);
+    harness.stepAnimationFrame();
+    const overrideHud = globalThis.document
+      .querySelectorAll("#hud-guide-overlay .hudGuide-tag")
+      .map((el) => el.textContent);
+    assert.deepEqual(overrideHud, ["ROW 4: EXPLICIT OVERRIDE"]);
+  } finally {
+    view.destroy();
+    harness.restoreGlobals();
+  }
+});
