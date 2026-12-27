@@ -168,10 +168,12 @@ export function createBrowserHarness({
     set innerHTML(v) {
       this._innerHTML = v;
       if (v === "") {
-        for (const child of this.children) {
-          child.parentElement = null;
-          child._isConnected = false;
-        }
+        const disconnect = (node) => {
+          node.parentElement = null;
+          node._isConnected = false;
+          for (const child of node.children || []) disconnect(child);
+        };
+        for (const child of this.children) disconnect(child);
         this.children = [];
       }
     }
@@ -186,9 +188,14 @@ export function createBrowserHarness({
     }
 
     appendChild(child) {
+      const reconnect = (node) => {
+        node._isConnected = true;
+        for (const sub of node.children || []) reconnect(sub);
+      };
       if (child.tagName === "FRAGMENT") {
         for (const sub of child.children) {
           sub.parentElement = this;
+          reconnect(sub);
           this.children.push(sub);
           if (sub.id) elementsById.set(sub.id, sub);
           if (!allElements.includes(sub)) allElements.push(sub);
@@ -197,6 +204,7 @@ export function createBrowserHarness({
         return child;
       }
       child.parentElement = this;
+      reconnect(child);
       this.children.push(child);
       if (child.id) elementsById.set(child.id, child);
       if (!allElements.includes(child)) allElements.push(child);
