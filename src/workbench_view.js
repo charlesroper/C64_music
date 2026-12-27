@@ -69,54 +69,70 @@ export function createWorkbenchView({
   const registry = createDomRegistry(doc, elements);
   const getEl = (id) => registry.get(id);
 
-  const state = {
-    player: player || null,
-    pendingPlayOnBoot: false,
-    directivesText: assets?.directivesText || "",
-    narrativeText: assets?.narrativeText || "",
+  let activePlayer = player || null;
+  let pendingPlayOnBoot = false;
+  let directivesText = assets?.directivesText || "";
+  let narrativeText = assets?.narrativeText || "";
+  let currentSession = null;
+  let activeFilter = "all";
+  let fallbackLatencyHint = resolveLatencyHint(player?.getState?.().latencyHint ?? latencyHint);
+  let activeDiagnostics = null;
 
-    activeGameId: "wizball.asm",
-    activeTrackId: "wiz-title",
-    currentSession: null,
-    activeFilter: "all",
+  function getActiveGameId() {
+    return (
+      activePlayer?.getState?.().activeGameId ??
+      activePlayer?.getSession?.()?.game?.id ??
+      currentSession?.game?.id ??
+      "wizball.asm"
+    );
+  }
 
-    sidModel8580: false,
-    // Dormant NTSC plumbing: the engine and player support remain; the UI switch is retired.
-    videoNtsc: false,
-    digiBoost: 1.3,
-    latencyHint: resolveLatencyHint(player?.getState?.().latencyHint ?? latencyHint),
-    diagnostics: null,
+  function getActiveTrackId() {
+    return (
+      activePlayer?.getState?.().activeTrackId ??
+      activePlayer?.getSession?.()?.track?.id ??
+      currentSession?.track?.id ??
+      "wiz-title"
+    );
+  }
 
-    muteMask: 0,
-    soloVoice: -1,
-  };
+  function getLatencyHint() {
+    return resolveLatencyHint(activePlayer?.getState?.().latencyHint ?? fallbackLatencyHint);
+  }
+
+  function syncReadiness(targetPlayer) {
+    const led = getEl("status-led");
+    if (targetPlayer) {
+      if (led) led.classList.add("topBar-led-isReady");
+      if (doc?.body?.dataset) doc.body.dataset.workbenchReady = "true";
+    } else {
+      if (led) {
+        led.classList.remove("topBar-led-isReady");
+        led.classList.remove("topBar-led-isPlaying");
+      }
+      if (doc?.body?.dataset) delete doc.body.dataset.workbenchReady;
+    }
+  }
 
   const sourceViewer = createSourceViewer({
     document: doc,
     getEl,
-    getPlayer: () => state.player,
-    getSession: () => state.currentSession,
-    getActiveGameId: () => state.activeGameId,
-    onTrackRestart: () => selectGameAndTrack(state.activeGameId, state.activeTrackId, true),
+    getPlayer: () => activePlayer,
+    getSession: () => currentSession,
+    getActiveGameId,
+    onTrackRestart: () => selectGameAndTrack(getActiveGameId(), getActiveTrackId(), true),
   });
 
   let isWinampThemeActive = readStoredWinampTheme(win);
   const telemetryDisplay = createTelemetryDisplay({
     document: doc,
     getEl,
-    getPlayer: () => state.player,
-    getSession: () => state.currentSession,
+    getPlayer: () => activePlayer,
+    getSession: () => currentSession,
     getCurrentSourceFile: () => sourceViewer.getCurrentSourceFile(),
-    isNtsc: () => state.videoNtsc,
+    isNtsc: () => Boolean(activePlayer?.getState?.().videoNtsc),
     isWinampTheme: () => isWinampThemeActive,
   });
-
-  if (typeof window !== "undefined") {
-    window.__workbenchState = state;
-  }
-  if (typeof globalThis !== "undefined") {
-    globalThis.__workbenchState = state;
-  }
 
   let lastRenderedFrame = -1;
   let lastRenderedSessionId = null;
@@ -143,10 +159,11 @@ export function createWorkbenchView({
     if (!container) return;
     container.innerHTML = "";
 
+    const activeGameId = getActiveGameId();
     for (const game of GAME_FILES) {
       const div = doc.createElement("div");
       div.classList.add("sourceFiles-item");
-      if (game.id === state.activeGameId) {
+      if (game.id === activeGameId) {
         div.classList.add("sourceFiles-item-isActive");
       }
       div.innerHTML = `
@@ -168,18 +185,20 @@ export function createWorkbenchView({
     if (!container) return;
     container.innerHTML = "";
 
-    const game = GAME_FILES.find((g) => g.id === state.activeGameId);
+    const activeGameId = getActiveGameId();
+    const activeTrackId = getActiveTrackId();
+    const game = GAME_FILES.find((g) => g.id === activeGameId);
     if (!game) return;
 
     const filtered = game.tracks.filter((t) => {
-      if (state.activeFilter === "all") return true;
-      return t.category === state.activeFilter;
+      if (activeFilter === "all") return true;
+      return t.category === activeFilter;
     });
 
     for (const track of filtered) {
       const div = doc.createElement("div");
       div.classList.add("tunesPanel-item");
-      if (track.id === state.activeTrackId) {
+      if (track.id === activeTrackId) {
         div.classList.add("tunesPanel-item-isActive");
       }
 
@@ -236,10 +255,10 @@ export function createWorkbenchView({
                 ? "Inject '*' for $0001 slow-motion inspection"
                 : `Inject key '${k}' into C64 driver ($F13E / KeyScan)`;
       btn.addEventListener("click", () => {
-        if (!state.player) return;
-        if (!state.player.getState().isPlaying) setPlaying(true);
+        if (!activePlayer) return;
+        if (!activePlayer.getState().isPlaying) setPlaying(true);
         const code = k === "RET" ? 13 : k.charCodeAt(0);
-        state.player.injectKey(code);
+        activePlayer.injectKey(code);
       });
       container.appendChild(btn);
     }
@@ -269,9 +288,9 @@ export function createWorkbenchView({
   }
 
   function setPlaying(playing) {
-    if (state.player) {
-      if (playing) state.player.play();
-      else state.player.pause();
+    if (activePlayer) {
+      if (playing) activePlayer.play();
+      else activePlayer.pause();
     }
 
     const btnPlay = getEl("btn-play");
@@ -301,11 +320,9 @@ export function createWorkbenchView({
   function renderSession(session) {
     if (!session) return;
     resetTelemetryCaches();
-    const prevGameId = state.activeGameId;
-    state.currentSession = session;
+    const prevGameId = currentSession?.game?.id ?? null;
+    currentSession = session;
     const { game, track } = session;
-    state.activeGameId = game.id;
-    state.activeTrackId = track.id;
 
     renderGameList();
     renderTrackList();
@@ -343,43 +360,46 @@ export function createWorkbenchView({
   }
 
   function selectGameAndTrack(gameId, trackId, autoPlay = true) {
-    if (!state.player) return;
-    const session = state.player.selectTrack(gameId, trackId, { autoPlay });
+    if (!activePlayer) return;
+    const session = activePlayer.selectTrack(gameId, trackId, { autoPlay });
     renderSession(session);
     setPlaying(autoPlay);
   }
 
   function stepTrack(delta) {
-    const game = GAME_FILES.find((g) => g.id === state.activeGameId);
+    const activeGameId = getActiveGameId();
+    const activeTrackId = getActiveTrackId();
+    const game = GAME_FILES.find((g) => g.id === activeGameId);
     if (!game) return;
-    const idx = game.tracks.findIndex((t) => t.id === state.activeTrackId);
+    const idx = game.tracks.findIndex((t) => t.id === activeTrackId);
     const nextIdx = (idx + delta + game.tracks.length) % game.tracks.length;
     selectGameAndTrack(game.id, game.tracks[nextIdx].id, true);
   }
 
   function setPlayer(newPlayer) {
-    state.player = newPlayer;
-    const playerMode = newPlayer?.getState?.().latencyHint;
+    activePlayer = newPlayer || null;
+    syncReadiness(activePlayer);
+    const playerMode = activePlayer?.getState?.().latencyHint;
     if (playerMode) {
-      state.latencyHint = resolveLatencyHint(playerMode);
+      fallbackLatencyHint = resolveLatencyHint(playerMode);
       syncLatencyMode();
     }
     sourceViewer.syncLegendChips();
     renderGameList();
   }
 
-  function syncStatsButton(visible = state.diagnostics?.isVisible()) {
+  function syncStatsButton(visible = activeDiagnostics?.isVisible()) {
     const button = getEl("btn-stats-nerds");
     if (button) button.classList.toggle("button-isToggled", Boolean(visible));
   }
 
   function setDiagnostics(diagnostics) {
-    state.diagnostics = diagnostics || null;
+    activeDiagnostics = diagnostics || null;
     syncStatsButton(Boolean(diagnostics?.isVisible()));
   }
 
-  function syncLatencyMode() {
-    const interactive = state.latencyHint === "interactive";
+  function syncLatencyMode(mode = getLatencyHint()) {
+    const interactive = mode === "interactive";
     const chkLatency = getEl("chk-latency-interactive");
     if (chkLatency) chkLatency.checked = interactive;
     const valueEl = getEl("latency-mode-value");
@@ -388,15 +408,15 @@ export function createWorkbenchView({
 
   function setAssets(newAssets) {
     if (newAssets.directivesText) {
-      state.directivesText = newAssets.directivesText;
+      directivesText = newAssets.directivesText;
       const dirPre = getEl("directives-pre");
-      if (dirPre) dirPre.textContent = state.directivesText;
+      if (dirPre) dirPre.textContent = directivesText;
     }
     if (newAssets.narrativeText) {
-      state.narrativeText = newAssets.narrativeText;
+      narrativeText = newAssets.narrativeText;
       const narrativeBody = getEl("narrative-modal-body");
       if (narrativeBody) {
-        narrativeBody.innerHTML = renderMarkdownToHtml(state.narrativeText);
+        narrativeBody.innerHTML = renderMarkdownToHtml(narrativeText);
       }
     }
   }
@@ -412,22 +432,22 @@ export function createWorkbenchView({
     const btnPlay = getEl("btn-play");
     if (btnPlay) {
       addListener(btnPlay, "click", () => {
-        if (!state.player) {
-          state.pendingPlayOnBoot = !state.pendingPlayOnBoot;
+        if (!activePlayer) {
+          pendingPlayOnBoot = !pendingPlayOnBoot;
           const playLabel = getEl("play-label");
           if (playLabel) {
-            playLabel.textContent = state.pendingPlayOnBoot ? "Loading..." : "Play";
+            playLabel.textContent = pendingPlayOnBoot ? "Loading..." : "Play";
           }
           return;
         }
-        setPlaying(!state.player.getState().isPlaying);
+        setPlaying(!activePlayer.getState().isPlaying);
       });
     }
 
     const btnRestart = getEl("btn-restart");
     if (btnRestart) {
       addListener(btnRestart, "click", () => {
-        selectGameAndTrack(state.activeGameId, state.activeTrackId, true);
+        selectGameAndTrack(getActiveGameId(), getActiveTrackId(), true);
       });
     }
 
@@ -449,13 +469,13 @@ export function createWorkbenchView({
     if (btnFfwd) {
       const startFfwd = (e) => {
         if (e?.preventDefault) e.preventDefault();
-        if (!state.player) return;
-        state.player.setHardwareOptions({ isFastForward: true });
+        if (!activePlayer) return;
+        activePlayer.setHardwareOptions({ isFastForward: true });
         btnFfwd.classList.add("button-isActive");
       };
       const stopFfwd = () => {
-        if (!state.player?.getState().isFastForward) return;
-        state.player.setHardwareOptions({ isFastForward: false });
+        if (!activePlayer?.getState().isFastForward) return;
+        activePlayer.setHardwareOptions({ isFastForward: false });
         btnFfwd.classList.remove("button-isActive");
       };
       addListener(btnFfwd, "pointerdown", startFfwd);
@@ -471,19 +491,20 @@ export function createWorkbenchView({
     const chkSid = getEl("chk-sid-8580");
     if (chkSid) {
       addListener(chkSid, "change", (e) => {
-        state.sidModel8580 = Boolean(e.target.checked);
+        const sidModel8580 = Boolean(e.target.checked);
         const valueEl = getEl("sid-model-value");
-        if (valueEl) valueEl.textContent = state.sidModel8580 ? "8580" : "6581";
-        if (state.player) state.player.setHardwareOptions({ sidModel8580: state.sidModel8580 });
+        if (valueEl) valueEl.textContent = sidModel8580 ? "8580" : "6581";
+        if (activePlayer) activePlayer.setHardwareOptions({ sidModel8580 });
       });
     }
 
     const chkLatency = getEl("chk-latency-interactive");
     if (chkLatency) {
       addListener(chkLatency, "change", (e) => {
-        state.latencyHint = e.target.checked ? "interactive" : "playback";
-        syncLatencyMode();
-        if (state.player?.setLatencyMode) state.player.setLatencyMode(state.latencyHint);
+        const nextMode = e.target.checked ? "interactive" : "playback";
+        fallbackLatencyHint = nextMode;
+        syncLatencyMode(nextMode);
+        if (activePlayer?.setLatencyMode) activePlayer.setLatencyMode(nextMode);
       });
     }
 
@@ -533,10 +554,10 @@ export function createWorkbenchView({
     const sliderDigi = getEl("slider-digi-boost");
     if (sliderDigi) {
       addListener(sliderDigi, "input", (e) => {
-        state.digiBoost = parseFloat(e.target.value);
+        const digiBoost = parseFloat(e.target.value);
         const valEl = getEl("digi-boost-val");
-        if (valEl) valEl.textContent = `${state.digiBoost.toFixed(1)}x`;
-        if (state.player) state.player.setHardwareOptions({ digiBoost: state.digiBoost });
+        if (valEl) valEl.textContent = `${digiBoost.toFixed(1)}x`;
+        if (activePlayer) activePlayer.setHardwareOptions({ digiBoost });
       });
     }
 
@@ -547,7 +568,7 @@ export function createWorkbenchView({
           p.classList.remove("button-isActive");
         });
         pill.classList.add("button-isActive");
-        state.activeFilter = pill.dataset.filter;
+        activeFilter = pill.dataset.filter;
         renderTrackList();
       });
     });
@@ -572,15 +593,15 @@ export function createWorkbenchView({
     muteButtons.forEach((btn) => {
       addListener(btn, "click", () => {
         const ch = parseInt(btn.dataset.mute, 10);
-        state.muteMask ^= 1 << ch;
-        const isMuted = Boolean(state.muteMask & (1 << ch));
+        const nextMask = (activePlayer?.getState?.().muteMask ?? 0) ^ (1 << ch);
+        const isMuted = Boolean(nextMask & (1 << ch));
         btn.classList.toggle("voiceCard-button-isMuted", isMuted);
         btn.setAttribute("aria-pressed", String(isMuted));
         const card = btn.closest ? btn.closest(".voiceCard") : null;
         if (card && ch < 3) {
           card.classList.toggle("voiceCard-isMuted", isMuted);
         }
-        if (state.player) state.player.setHardwareOptions({ muteMask: state.muteMask });
+        if (activePlayer) activePlayer.setHardwareOptions({ muteMask: nextMask });
       });
     });
 
@@ -588,13 +609,14 @@ export function createWorkbenchView({
     soloButtons.forEach((btn) => {
       addListener(btn, "click", () => {
         const ch = parseInt(btn.dataset.solo, 10);
-        state.soloVoice = state.soloVoice === ch ? -1 : ch;
+        const currentSolo = activePlayer?.getState?.().soloVoice ?? -1;
+        const nextSolo = currentSolo === ch ? -1 : ch;
         soloButtons.forEach((b) => {
-          const isSolo = parseInt(b.dataset.solo, 10) === state.soloVoice;
+          const isSolo = parseInt(b.dataset.solo, 10) === nextSolo;
           b.classList.toggle("voiceCard-button-isSolo", isSolo);
           b.setAttribute("aria-pressed", String(isSolo));
         });
-        if (state.player) state.player.setHardwareOptions({ soloVoice: state.soloVoice });
+        if (activePlayer) activePlayer.setHardwareOptions({ soloVoice: nextSolo });
       });
     });
 
@@ -624,9 +646,9 @@ export function createWorkbenchView({
 
       const sDigi = getEl("slider-digi-boost");
       if (sDigi) {
-        state.digiBoost = parseFloat(sDigi.value) || 1.3;
+        const digiBoost = parseFloat(sDigi.value) || 1.3;
         const digiVal = getEl("digi-boost-val");
-        if (digiVal) digiVal.textContent = `${state.digiBoost.toFixed(1)}x`;
+        if (digiVal) digiVal.textContent = `${digiBoost.toFixed(1)}x`;
       }
     };
     syncUiControls();
@@ -650,8 +672,8 @@ export function createWorkbenchView({
     const btnStats = getEl("btn-stats-nerds");
     if (btnStats) {
       addListener(btnStats, "click", () => {
-        if (!state.diagnostics) return;
-        const visible = state.diagnostics.toggle();
+        if (!activeDiagnostics) return;
+        const visible = activeDiagnostics.toggle();
         syncStatsButton(visible);
       });
     }
@@ -712,7 +734,7 @@ export function createWorkbenchView({
             ? "Galway 2664 edition"
             : "Llama's ass edition";
         }
-        if (shouldRepaintScopes) telemetryDisplay.repaintScopes(state.player?.getTelemetry?.());
+        if (shouldRepaintScopes) telemetryDisplay.repaintScopes(activePlayer?.getTelemetry?.());
       };
       addListener(btnWinampTheme, "click", () => {
         isWinampThemeActive = !isWinampThemeActive;
@@ -750,7 +772,7 @@ export function createWorkbenchView({
 
         if (e.code === "Space") {
           e.preventDefault();
-          if (state.player) setPlaying(!state.player.getState().isPlaying);
+          if (activePlayer) setPlaying(!activePlayer.getState().isPlaying);
         } else if (e.key === "[") {
           stepTrack(-1);
         } else if (e.key === "]") {
@@ -760,9 +782,9 @@ export function createWorkbenchView({
           const btn = doc.querySelector ? doc.querySelector(`[data-mute="${ch}"]`) : null;
           if (btn) btn.click();
         } else if (/^[a-zA-Z+\-@*]$/.test(e.key)) {
-          if (state.player) {
-            if (!state.player.getState().isPlaying) setPlaying(true);
-            state.player.injectKey(e.key.toUpperCase().charCodeAt(0));
+          if (activePlayer) {
+            if (!activePlayer.getState().isPlaying) setPlaying(true);
+            activePlayer.injectKey(e.key.toUpperCase().charCodeAt(0));
           }
         }
       });
@@ -777,14 +799,14 @@ export function createWorkbenchView({
   telemetryDisplay.renderHudGuideOverlay();
   sourceViewer.syncLegendChips();
 
-  if (state.directivesText) {
+  if (directivesText) {
     const dirPre = getEl("directives-pre");
-    if (dirPre) dirPre.textContent = state.directivesText;
+    if (dirPre) dirPre.textContent = directivesText;
   }
-  if (state.narrativeText) {
+  if (narrativeText) {
     const narrativeBody = getEl("narrative-modal-body");
     if (narrativeBody) {
-      narrativeBody.innerHTML = renderMarkdownToHtml(state.narrativeText);
+      narrativeBody.innerHTML = renderMarkdownToHtml(narrativeText);
     }
   }
 
@@ -797,7 +819,8 @@ export function createWorkbenchView({
     }
   }
 
-  if (state.player) {
+  if (activePlayer) {
+    syncReadiness(activePlayer);
     renderGameList();
     selectGameAndTrack("wizball.asm", "wiz-title", false);
   }
@@ -864,11 +887,11 @@ export function createWorkbenchView({
       lastFrameTimestamp = timestamp;
     }
 
-    if (!state.player) return;
+    if (!activePlayer) return;
     const frameStarted = nowMs();
-    const isPlaying = Boolean(state.player.getState().isPlaying);
-    const tel = state.player.getTelemetry();
-    const sessionId = state.player.getSession?.()?.id ?? state.currentSession?.id ?? null;
+    const isPlaying = Boolean(activePlayer.getState().isPlaying);
+    const tel = activePlayer.getTelemetry();
+    const sessionId = activePlayer.getSession?.()?.id ?? currentSession?.id ?? null;
 
     if (
       !isPlaying &&
@@ -890,11 +913,11 @@ export function createWorkbenchView({
   }
 
   function paintCurrentTelemetry() {
-    if (!state.player) return;
-    const tel = state.player.getTelemetry();
+    if (!activePlayer) return;
+    const tel = activePlayer.getTelemetry();
     if (!tel) return;
     lastRenderedFrame = tel.frameCount;
-    lastRenderedSessionId = state.player.getSession?.()?.id ?? state.currentSession?.id ?? null;
+    lastRenderedSessionId = activePlayer.getSession?.()?.id ?? currentSession?.id ?? null;
     renderTelemetry(tel);
   }
 
@@ -946,22 +969,18 @@ export function createWorkbenchView({
   }
 
   return {
-    state,
-    elements: registry,
     renderSession,
     renderTelemetry,
     renderSource,
-    renderSidHexStripSkeleton: telemetryDisplay.renderSidHexStripSkeleton,
     setPlaying,
     setPlayer,
     setDiagnostics,
     setAssets,
     setRenderingPaused,
     selectGameAndTrack,
-    stepTrack,
     getFrameDiagnostics,
     isPendingPlayOnBoot() {
-      return state.pendingPlayOnBoot;
+      return pendingPlayOnBoot;
     },
     destroy,
   };

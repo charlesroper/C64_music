@@ -1677,7 +1677,15 @@ test("?render=minimal is ignored and the workbench renders", async () => {
     const booted = await bootWorkbench({ skipBoot: true });
 
     assert.ok(!globalThis.document.body.classList.contains("render-minimal"));
-    assert.equal("renderMinimal" in booted.view.state, false);
+    assert.equal("state" in booted.view, false);
+    assert.equal(globalThis.window.__workbenchPlayer, booted.player);
+    assert.equal(globalThis.window.__workbenchState, undefined);
+    assert.equal(globalThis.__workbenchState, undefined);
+    assert.equal(globalThis.document.body.dataset.workbenchReady, "true");
+    assert.equal(
+      globalThis.document.getElementById("status-led").classList.contains("topBar-led-isReady"),
+      true,
+    );
 
     for (const timestamp of [2000, 2016, 2033, 2050, 2066, 2083, 2100]) {
       harness.stepAnimationFrame(timestamp);
@@ -3022,31 +3030,96 @@ test("workbench view mounts behind focused interface and importing modules cause
   const view = viewModule.createWorkbenchView({
     document: globalThis.document,
     elements: harness.elementsById,
+    player: null,
+  });
+
+  try {
+    // 3. View surface exposes only the 12 operational methods
+    assert.deepEqual(Object.keys(view).sort(), [
+      "destroy",
+      "getFrameDiagnostics",
+      "isPendingPlayOnBoot",
+      "renderSession",
+      "renderSource",
+      "renderTelemetry",
+      "selectGameAndTrack",
+      "setAssets",
+      "setDiagnostics",
+      "setPlayer",
+      "setPlaying",
+      "setRenderingPaused",
+    ]);
+    assert.equal(globalThis.__workbenchState, undefined);
+    assert.equal(globalThis.window.__workbenchState, undefined);
+    assert.equal(globalThis.document.body.dataset.workbenchReady, undefined);
+
+    // 4. Attaching player marks readiness on #status-led and body dataset
+    view.setPlayer(player);
+    const statusLed = globalThis.document.getElementById("status-led");
+    assert.equal(statusLed.classList.contains("topBar-led-isReady"), true);
+    assert.equal(globalThis.document.body.dataset.workbenchReady, "true");
+
+    // Detaching player clears readiness cleanly
+    view.setPlayer(null);
+    assert.equal(statusLed.classList.contains("topBar-led-isReady"), false);
+    assert.equal(globalThis.document.body.dataset.workbenchReady, undefined);
+    view.setPlayer(player);
+
+    // 5. Driving playback updates UI through DOM seams
+    const playBtn = globalThis.document.getElementById("btn-play");
+    const playLabel = globalThis.document.getElementById("play-label");
+    assert.ok(playBtn, "Expected btn-play in document");
+
+    view.setPlaying(true);
+    assert.equal(player.getState().isPlaying, true);
+    assert.equal(playLabel.textContent, "Pause");
+
+    view.setPlaying(false);
+    assert.equal(player.getState().isPlaying, false);
+    assert.equal(playLabel.textContent, "Play");
+  } finally {
+    view.destroy();
+    harness.restoreGlobals();
+  }
+});
+
+test("workbench view reads hardware and session state from player instead of mirroring it", () => {
+  const harness = createBrowserHarness({ hardwareSampleRate: 44100 });
+  const player = createFakePlayer();
+  const view = createWorkbenchView({
+    document: globalThis.document,
+    elements: harness.elementsById,
     player,
   });
 
   try {
-    // 3. View surface exposes required methods
-    assert.equal(typeof view.renderSession, "function");
-    assert.equal(typeof view.renderTelemetry, "function");
-    assert.equal(typeof view.renderSource, "function");
-    assert.equal(typeof view.setPlaying, "function");
-    assert.equal(typeof view.destroy, "function");
+    // External player state updates govern mute/solo toggles and track stepping
+    player.setHardwareOptions({ muteMask: 0b001, soloVoice: 1 });
+    const muteV1 = globalThis.document.querySelector('[data-mute="0"]');
+    muteV1.click();
+    assert.equal(
+      player.getState().muteMask,
+      0b000,
+      "Mute toggle must XOR against player.getState().muteMask",
+    );
 
-    // 4. Element registry encapsulates element lookup
-    assert.ok(view.elements, "Expected elements registry");
-    assert.equal(typeof view.elements.get, "function");
-    const playBtn = view.elements.get("btn-play");
-    assert.ok(playBtn, "Expected btn-play through view.elements");
+    const soloV2 = globalThis.document.querySelector('[data-solo="1"]');
+    soloV2.click();
+    assert.equal(
+      player.getState().soloVoice,
+      -1,
+      "Solo toggle must compare against player.getState().soloVoice",
+    );
 
-    // 5. Driving playback updates UI
-    view.setPlaying(true);
-    assert.equal(player.getState().isPlaying, true);
-    assert.equal(view.elements.get("play-label").textContent, "Pause");
-
-    view.setPlaying(false);
-    assert.equal(player.getState().isPlaying, false);
-    assert.equal(view.elements.get("play-label").textContent, "Play");
+    player.selectTrack("arkanoid.asm", "ark-title", { autoPlay: false });
+    const btnNext = globalThis.document.getElementById("btn-next");
+    btnNext.click();
+    assert.equal(player.getState().activeGameId, "arkanoid.asm");
+    assert.notEqual(
+      player.getState().activeTrackId,
+      "ark-title",
+      "Next track button must step relative to player active track",
+    );
   } finally {
     view.destroy();
     harness.restoreGlobals();
@@ -3084,7 +3157,7 @@ test("Workbench View ignores onFirstInteraction while harness dispatches documen
   });
 
   try {
-    const playBtn = view.elements.get("btn-play");
+    const playBtn = globalThis.document.getElementById("btn-play");
     playBtn.addEventListener("click", () => {
       order.push(["target"]);
     });
@@ -3096,7 +3169,7 @@ test("Workbench View ignores onFirstInteraction while harness dispatches documen
       "createWorkbenchView must ignore legacy onFirstInteraction callback",
     );
     assert.equal(view.isPendingPlayOnBoot(), true);
-    assert.equal(view.elements.get("play-label").textContent, "Loading...");
+    assert.equal(globalThis.document.getElementById("play-label").textContent, "Loading...");
     assert.deepEqual(
       order,
       [["capture", "click", "btn-play", true], ["target"]],

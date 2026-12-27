@@ -45,7 +45,7 @@ export function createStaticServer(root = ROOT) {
 export async function waitForWorkbenchReady(page) {
   await page.waitForFunction(
     () =>
-      Boolean(window.__workbenchState?.player) &&
+      document.body.dataset.workbenchReady === "true" &&
       document.getElementById("play-label")?.textContent !== "LOADING..." &&
       document.getElementById("game-meta-card")?.textContent.trim().length > 0 &&
       document.querySelectorAll(".tunesPanel-item").length > 0 &&

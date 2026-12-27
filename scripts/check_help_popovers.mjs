@@ -106,7 +106,7 @@ async function waitForApp(send) {
   while (Date.now() < deadline) {
     const ready = await evaluate(
       send,
-      "Boolean(window.__workbenchState?.player && document.querySelector('.tunesPanel-item'))",
+      "Boolean(document.body.dataset.workbenchReady === 'true' && document.querySelector('.tunesPanel-item'))",
     );
     if (ready) return;
     await delay(100);

@@ -857,6 +857,8 @@ export function createFakePlayer(options = {}) {
   const state = {
     isPlaying,
     isFastForward: false,
+    activeGameId: activeGame.id,
+    activeTrackId: activeTrack.id,
     sidModel8580: false,
     videoNtsc: false,
     digiBoost: 1.3,
@@ -881,6 +883,8 @@ export function createFakePlayer(options = {}) {
       const t = g.tracks.find((x) => x.id === trackId) || g.tracks[0];
       activeGame = g;
       activeTrack = t;
+      state.activeGameId = g.id;
+      state.activeTrackId = t.id;
       currentSession = buildSessionDescriptor(g, t);
       getOrAssemble(g.id);
       if (currentSession.sourceFile !== g.id) {
