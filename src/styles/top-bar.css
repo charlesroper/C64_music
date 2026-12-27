@@ -82,22 +82,66 @@
   }
 
   .topBar-led {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: #47536b;
-    box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
-    transition: all 0.2s ease;
+    --wizball-rim: #1a1a1f;
+    --wizball-body: #84848c;
+    --wizball-shade: #505058;
+    --wizball-hi: #d0d0d8;
+    --wizball-eye: #141418;
+    --wizball-awake: none;
+    --wizball-asleep: inline;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.55));
+    transition: filter 0.2s ease;
+  }
+
+  .topBar-ledSvg {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
+
+  .topBar-ledRim {
+    fill: var(--wizball-rim);
+  }
+
+  .topBar-ledBody {
+    fill: var(--wizball-body);
+  }
+
+  .topBar-ledShade {
+    fill: var(--wizball-shade);
+  }
+
+  .topBar-ledHi {
+    fill: var(--wizball-hi);
+  }
+
+  .topBar-ledEye {
+    fill: var(--wizball-eye);
+    display: var(--wizball-awake);
+    transform-box: view-box;
+    transform-origin: 6px 6px;
+  }
+
+  .topBar-ledEyeAsleep {
+    fill: var(--wizball-eye);
+    display: var(--wizball-asleep);
   }
 
   .topBar-led-isPlaying {
-    background: var(--accent-green);
-    box-shadow: 0 0 10px var(--accent-green);
-  }
-
-  .topBar-led-isReady {
-    background: var(--accent-cyan);
-    box-shadow: 0 0 8px var(--accent-cyan);
+    --wizball-rim: #0c3d12;
+    --wizball-body: #42e04a;
+    --wizball-shade: #1a8f26;
+    --wizball-hi: #d2ff9f;
+    --wizball-eye: #08240c;
+    --wizball-awake: inline;
+    --wizball-asleep: none;
+    filter: drop-shadow(0 0 5px rgba(66, 224, 74, 0.9)) drop-shadow(0 0 10px rgba(66, 224, 74, 0.5));
   }
 
   .topBar-title {
@@ -143,36 +187,49 @@
     fill: var(--text-bright);
   }
 
-  /* Cycle VIC-II palette colours for the sparkle sweep on the C64 wordmark. */
+  /* Sweep metallic chrome and silver tones across the C64 wordmark. */
   @keyframes topBar-sparkleSweep {
     0% {
       fill: #ffffff;
       filter: none;
     }
     15% {
-      fill: #75cec8;
-      filter: drop-shadow(0 0 2px #75cec8);
+      fill: #9aa3b2;
+      filter: drop-shadow(0 0 1px #9aa3b2);
     }
     35% {
-      fill: #edf171;
-      filter: drop-shadow(0 0 3px #edf171);
+      fill: #c8d0dc;
+      filter: drop-shadow(0 0 2px #d8e0ec);
     }
     55% {
       fill: #ffffff;
-      filter: drop-shadow(0 0 5px #ffffff);
+      filter: drop-shadow(0 0 5px #f0f4fa);
     }
     75% {
-      fill: #a9ff9f;
-      filter: drop-shadow(0 0 3px #a9ff9f);
+      fill: #d4dbe6;
+      filter: drop-shadow(0 0 2px #d4dbe6);
     }
     90% {
-      fill: #706deb;
-      filter: drop-shadow(0 0 2px #706deb);
+      fill: #7f8999;
+      filter: drop-shadow(0 0 1px #7f8999);
     }
     100% {
       fill: #ffffff;
       filter: none;
     }
+  }
+
+  @keyframes topBar-wizballRoll {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .topBar-ledEye-isRolling {
+    animation: topBar-wizballRoll 0.9s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .topBar-logo-isSparkling .topBar-logoSvg path:nth-of-type(1) {
@@ -330,7 +387,8 @@
 @layer state {
   /* Suppress sparkle animations in @layer state so higher-specificity :nth-of-type rules yield without !important. */
   @media (prefers-reduced-motion: reduce) {
-    .topBar-logo-isSparkling .topBar-logoSvg path {
+    .topBar-logo-isSparkling .topBar-logoSvg path,
+    .topBar-ledEye-isRolling {
       animation: none;
     }
   }

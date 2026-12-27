@@ -1,50 +1,10 @@
 /* ============================================================================
-   Winamp Fonts: Self-Hosted Faces and Scoped Assignments
-   Declares Commit Mono and Pixelify Sans faces and maps Winamp titles, labels,
-   readouts, and badges under scoped .winampTheme selectors.
+   Winamp Fonts: Pixel Face and Scoped Assignments
+   Declares Pixelify Sans faces and maps titles, labels, readouts, and badges
+   under scoped .winampTheme selectors.
    ============================================================================ */
 
-/* Self-hosted faces live under assets/fonts. Commit Mono and Syne serve the default tokens; Pixelify Sans loads only for .winampTheme elements. */
-@font-face {
-  font-family: "Syne";
-  src: url("../../assets/fonts/syne/Syne-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Syne";
-  src: url("../../assets/fonts/syne/Syne-SemiBold.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Syne";
-  src: url("../../assets/fonts/syne/Syne-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Commit Mono";
-  src: url("../../assets/fonts/commit-mono/CommitMono-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Commit Mono";
-  src: url("../../assets/fonts/commit-mono/CommitMono-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
+/* Self-hosted faces live under assets/fonts. Browsers fetch them only for .winampTheme elements. */
 @font-face {
   font-family: "Pixelify Sans";
   src: url("../../assets/fonts/pixelify-sans/PixelifySans-Medium.woff2") format("woff2");

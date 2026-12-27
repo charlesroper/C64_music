@@ -111,6 +111,8 @@ export function createWorkbenchView({
         led.classList.remove("topBar-led-isReady");
         led.classList.remove("topBar-led-isPlaying");
       }
+      const wizballFace = doc?.querySelector ? doc.querySelector(".topBar-ledEye") : null;
+      if (wizballFace) wizballFace.classList.remove("topBar-ledEye-isRolling");
       if (doc?.body?.dataset) delete doc.body.dataset.workbenchReady;
     }
   }
@@ -315,6 +317,8 @@ export function createWorkbenchView({
         led.classList.remove("topBar-led-isPlaying");
         led.classList.add("topBar-led-isReady");
       }
+      const wizballFace = doc?.querySelector ? doc.querySelector(".topBar-ledEye") : null;
+      if (wizballFace) wizballFace.classList.remove("topBar-ledEye-isRolling");
     }
   }
 
@@ -700,13 +704,20 @@ export function createWorkbenchView({
     const topBarLogo = doc.querySelector ? doc.querySelector(".topBar-logo") : null;
     if (topBarLogo) {
       let sparkleTimer = null;
+      const statusLed = getEl("status-led");
+      const wizballFace = doc.querySelector ? doc.querySelector(".topBar-ledEye") : null;
       const triggerSparkle = () => {
         topBarLogo.classList.remove("topBar-logo-isSparkling");
+        if (wizballFace) wizballFace.classList.remove("topBar-ledEye-isRolling");
         void topBarLogo.offsetWidth;
         topBarLogo.classList.add("topBar-logo-isSparkling");
+        if (wizballFace && statusLed?.classList.contains("topBar-led-isPlaying")) {
+          wizballFace.classList.add("topBar-ledEye-isRolling");
+        }
         if (sparkleTimer) clearTimeout(sparkleTimer);
         sparkleTimer = setTimeout(() => {
           topBarLogo.classList.remove("topBar-logo-isSparkling");
+          if (wizballFace) wizballFace.classList.remove("topBar-ledEye-isRolling");
         }, 1000);
       };
 

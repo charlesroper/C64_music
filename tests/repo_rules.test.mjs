@@ -1105,8 +1105,13 @@ function findCssModuleViolations(
   if (!/@layer\b/.test(withoutComments)) {
     violations.push(`${relPath} must declare or wrap rules in @layer`);
   }
-  if (path.basename(relPath) !== "winamp-fonts.css" && /@font-face\b/i.test(withoutComments)) {
-    violations.push(`${relPath} must keep @font-face declarations in winamp-fonts.css`);
+  if (
+    !["foundation.css", "winamp-fonts.css"].includes(path.basename(relPath)) &&
+    /@font-face\b/i.test(withoutComments)
+  ) {
+    violations.push(
+      `${relPath} must keep @font-face declarations in foundation.css or winamp-fonts.css`,
+    );
   }
   if (/!important\b/i.test(withoutComments)) {
     violations.push(`${relPath} must contain zero !important declarations`);
@@ -1241,11 +1246,12 @@ test("CSS architecture guardrails reject ID selectors, !important, oversized mod
     "}",
   ].join("\n");
   assert.deepEqual(findCssModuleViolations("src/styles/winamp-fonts.css", fontFaceCss), []);
+  assert.deepEqual(findCssModuleViolations("src/styles/foundation.css", fontFaceCss), []);
   assert.ok(
     findCssModuleViolations("src/styles/example.css", fontFaceCss).some((msg) =>
       msg.includes("@font-face"),
     ),
-    "CSS guardrail must reject @font-face declarations outside winamp-fonts.css",
+    "CSS guardrail must reject @font-face declarations outside foundation.css and winamp-fonts.css",
   );
   assert.deepEqual(findMaintainableCssViolations("src/styles/winamp-fonts.css", fontFaceCss), []);
   assert.ok(
@@ -1327,7 +1333,7 @@ function findFontFaceViolations(
 ) {
   const violations = [];
   const faces = parseFontFaces(fontCss);
-  if (faces.length === 0) violations.push("winamp-fonts.css must declare @font-face rules");
+  if (faces.length === 0) violations.push("font stylesheet must declare @font-face rules");
   for (const face of faces) {
     const label = `@font-face ${face.family ?? "(missing family)"}`;
     if (!face.family) violations.push(`${label} must declare a quoted font-family`);
@@ -1381,20 +1387,24 @@ function findFontLicenceViolations(fontsDir = path.join(ROOT, "assets/fonts")) {
   return { directories, violations };
 }
 
-test("Winamp pixel fonts load from self-hosted assets with OFL licences and no Google Fonts requests", () => {
+test("Self-hosted fonts load from local assets with OFL licences and no Google Fonts requests", () => {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  const fontCss = fs.readFileSync(path.join(ROOT, "src/styles/winamp-fonts.css"), "utf8");
-  const fontFaces = parseFontFaces(fontCss);
+  const foundationCss = fs.readFileSync(path.join(ROOT, "src/styles/foundation.css"), "utf8");
+  const winampFontCss = fs.readFileSync(path.join(ROOT, "src/styles/winamp-fonts.css"), "utf8");
+  const foundationFaces = parseFontFaces(foundationCss);
+  const winampFaces = parseFontFaces(winampFontCss);
   assert.ok(
-    fontFaces.length >= 7,
-    "winamp-fonts.css must declare the Commit Mono, Pixelify Sans and Syne faces",
+    foundationFaces.length >= 5,
+    "foundation.css must declare the Syne and Commit Mono faces",
   );
-  assert.deepEqual([...new Set(fontFaces.map((face) => face.family))].sort(), [
+  assert.deepEqual([...new Set(foundationFaces.map((face) => face.family))].sort(), [
     "Commit Mono",
-    "Pixelify Sans",
     "Syne",
   ]);
-  assert.deepEqual(findFontFaceViolations(fontCss), []);
+  assert.ok(winampFaces.length >= 2, "winamp-fonts.css must declare the Pixelify Sans faces");
+  assert.deepEqual([...new Set(winampFaces.map((face) => face.family))].sort(), ["Pixelify Sans"]);
+  assert.deepEqual(findFontFaceViolations(foundationCss), []);
+  assert.deepEqual(findFontFaceViolations(winampFontCss), []);
 
   const { directories, violations: licenceViolations } = findFontLicenceViolations();
   assert.deepEqual(directories, ["commit-mono", "pixelify-sans", "syne"]);

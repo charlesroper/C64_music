@@ -674,13 +674,29 @@ test("Workbench View uses action labels, sentence case and accessible names", ()
     assert.ok(activeGame, "Active game row must carry sourceFiles-item-isActive");
     assert.ok(activeTrack, "Active track row must carry tunesPanel-item-isActive");
     const led = harness.elementsById.get("status-led");
+    const logo = globalThis.document.querySelector(".topBar-logo");
+    const wizballFace = globalThis.document.querySelector(".topBar-ledEye");
     assert.ok(led.classList.contains("topBar-led-isReady"));
+    logo.click();
+    assert.ok(
+      !wizballFace.classList.contains("topBar-ledEye-isRolling"),
+      "Wizball must not roll while grey/ready",
+    );
     view.setPlaying(true);
     assert.ok(led.classList.contains("topBar-led-isPlaying"));
     assert.ok(!led.classList.contains("topBar-led-isReady"));
+    logo.click();
+    assert.ok(
+      wizballFace.classList.contains("topBar-ledEye-isRolling"),
+      "Wizball face must roll when logo sparkles during playback",
+    );
     view.setPlaying(false);
     assert.ok(led.classList.contains("topBar-led-isReady"));
     assert.ok(!led.classList.contains("topBar-led-isPlaying"));
+    assert.ok(
+      !wizballFace.classList.contains("topBar-ledEye-isRolling"),
+      "Pausing playback must clear Wizball roll immediately",
+    );
 
     for (const selector of [".tunesPanel-badge", ".sourceFiles-itemBadge", ".nowPlayingPill"]) {
       for (const element of globalThis.document.querySelectorAll(selector)) {

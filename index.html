@@ -86,7 +86,29 @@
       <!-- ==================== TOP STUDIO HEADER & TRANSPORT ==================== -->
       <header class="topBar">
         <div class="topBar-brand">
-          <div class="topBar-led" id="status-led" title="WASM 6510 and SID engine ready"></div>
+          <div class="topBar-led" id="status-led" title="WASM 6510 and SID engine ready">
+            <svg
+              width="16"
+              height="16"
+              aria-hidden="true"
+              class="topBar-ledSvg"
+              shape-rendering="crispEdges"
+              viewBox="0 0 12 12"
+            >
+              <path
+                d="M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1H8v1H4v-1H2v-1H1V8H0V4h1V2h1V1h2z"
+                class="topBar-ledRim"
+              />
+              <path d="M4 1h4v1h2v2h1v4h-1v2H8v1H4v-1H2V8H1V4h1V2h2z" class="topBar-ledBody" />
+              <path d="M10 4h1v4h-1v2H8v1H4v-1h4V9h1V8h1z" class="topBar-ledShade" />
+              <path d="M3 1h2v1H3zM2 2h2v1H2z" class="topBar-ledHi" />
+              <path
+                d="M3 4h2v1H3zm4 0h2v1H7zM4 6h4v1H4zM2 7h8v1H2zm2 1h4v1H4z"
+                class="topBar-ledEye"
+              />
+              <path d="M3 4h2v1H3zm4 0h2v1H7zM5 7h2v1H5z" class="topBar-ledEyeAsleep" />
+            </svg>
+          </div>
           <div class="topBar-brandText">
             <div class="topBar-title">
               <!-- biome-ignore lint/a11y/useSemanticElements: the brand mark is a decorative wordmark, not a control surface; a real button element would fight the layout styling -->

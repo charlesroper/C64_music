@@ -1197,6 +1197,14 @@ test("workbench shell, top bar, and hardware controls modules extract with co-lo
     "Sparkle reduced-motion rule must live in @layer state so it overrides without !important",
   );
   assert.equal(reducedMotionRule.decls.animation, "none");
+  const wizballReducedMotionRule = rules.find(
+    (rule) =>
+      rule.selector === ".topBar-ledEye-isRolling" &&
+      rule.mediaQuery === "(prefers-reduced-motion: reduce)",
+  );
+  assert.ok(wizballReducedMotionRule, "Wizball roll reduced-motion rule must remain defined");
+  assert.equal(wizballReducedMotionRule.layer, "state");
+  assert.equal(wizballReducedMotionRule.decls.animation, "none");
 
   assertPreservedIds(html, [
     "latency-mode-value",
@@ -1412,12 +1420,15 @@ test("Winamp theme modules load last and scope every rule under .winampTheme", (
   }
 });
 
-test("Winamp pixel fonts are self-hosted, swap-displayed, and assigned to the listed controls at crisp sizes", () => {
+test("Self-hosted fonts are swap-displayed and Winamp pixel faces stay scoped to listed controls", () => {
   const { cssText } = loadLinkedStylesheets();
+  const foundationCss = fs.readFileSync(path.join(ROOT, "src/styles/foundation.css"), "utf8");
   const fontCss = fs.readFileSync(path.join(ROOT, "src/styles/winamp-fonts.css"), "utf8");
+  const foundationFaces = parseFontFaces(foundationCss);
   const fontFaces = parseFontFaces(fontCss);
-  assert.ok(fontFaces.length >= 7, "winamp-fonts.css must declare the self-hosted font faces");
-  for (const face of fontFaces) {
+  assert.ok(foundationFaces.length >= 5, "foundation.css must declare default font faces");
+  assert.ok(fontFaces.length >= 2, "winamp-fonts.css must declare Winamp pixel font faces");
+  for (const face of [...foundationFaces, ...fontFaces]) {
     assert.equal(face.fontDisplaySwap, true, `${face.family} must use font-display: swap`);
     assert.equal(face.format, "woff2", `${face.family} must load WOFF2 format`);
     assert.match(
