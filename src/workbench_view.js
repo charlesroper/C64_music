@@ -769,6 +769,7 @@ export function createWorkbenchView({
 
     if (win) {
       addListener(win, "keydown", (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
         const active = doc.activeElement;
         const tag = active ? active.tagName : "";
         if (

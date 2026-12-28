@@ -2534,7 +2534,34 @@ test("global keyboard shortcuts ignore Space and letter keys while modal is open
     );
     assert.equal(playLabel.textContent, "Play");
 
-    // 3. Focus on body (no active element): global shortcut works
+    // 3. Focus on body (no active element): global shortcut ignores Ctrl/Meta/Alt combos
+    globalThis.document.activeElement = null;
+    for (const modifier of ["ctrlKey", "metaKey", "altKey"]) {
+      globalThis.window.dispatchEvent("keydown", {
+        code: "KeyC",
+        key: "c",
+        [modifier]: true,
+        preventDefault: () => {},
+      });
+      assert.equal(
+        playLabel.textContent,
+        "Play",
+        `Letter key with ${modifier} must not start playback`,
+      );
+      globalThis.window.dispatchEvent("keydown", {
+        code: "Digit1",
+        key: "1",
+        [modifier]: true,
+        preventDefault: () => {},
+      });
+      assert.equal(
+        player.getState().muteMask,
+        0,
+        `Digit key with ${modifier} must not toggle voice mute`,
+      );
+    }
+
+    // 4. Focus on body (no active element): unmodified global shortcut works
     globalThis.document.activeElement = null;
     globalThis.window.dispatchEvent("keydown", {
       code: "Space",
