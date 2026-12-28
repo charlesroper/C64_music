@@ -14,11 +14,18 @@ import {
 
 const VIEWPORTS = [
   { width: 1440, height: 900, expectAllGamesFit: true, minMetaFit: 4 },
-  { width: 1280, height: 800, expectAllGamesFit: true },
+  { width: 1280, height: 800, expectAllGamesFit: true, checkStoryModal: true },
   { width: 1280, height: 720, minTrackHeight: 90 },
   { width: 1280, height: 600, maxPanelHeight: 900 },
   { width: 980, height: 1600, expectAllGamesFit: true },
-  { width: 390, height: 844, expectAllGamesFit: true, minMetaFit: 5, checkMobileTabs: true },
+  {
+    width: 390,
+    height: 844,
+    expectAllGamesFit: true,
+    minMetaFit: 5,
+    checkMobileTabs: true,
+    checkStoryModal: true,
+  },
 ];
 
 async function checkVoiceFooterLock(page, viewport) {
@@ -211,6 +218,55 @@ async function checkFontLoading(context, baseUrl) {
   }
 }
 
+async function checkStoryModal(page, viewport) {
+  await page.evaluate(() => document.getElementById("btn-narrative-modal").click());
+  await page.waitForSelector(".narrativeProse img");
+  await page.waitForFunction(() => {
+    const imgs = [...document.querySelectorAll(".narrativeProse img")];
+    return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0);
+  });
+
+  for (const theme of ["default", "winamp"]) {
+    const isWinamp = theme === "winamp";
+    await page.evaluate((enable) => {
+      const active = document.body.classList.contains("winampTheme");
+      if (active !== enable) document.getElementById("btn-winamp-theme").click();
+    }, isWinamp);
+    await page.waitForFunction(
+      (enable) => document.body.classList.contains("winampTheme") === enable,
+      isWinamp,
+    );
+    const metrics = await page.evaluate(() => ({
+      imgCount: document.querySelectorAll(".narrativeProse img").length,
+      brokenImgs: [...document.querySelectorAll(".narrativeProse img")].filter(
+        (img) => !img.complete || img.naturalWidth === 0,
+      ).length,
+      docWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      viewportWidth: window.innerWidth,
+    }));
+    assert.equal(
+      metrics.brokenImgs,
+      0,
+      `Broken Story modal image(s) in ${theme} at ${viewport.width}x${viewport.height}`,
+    );
+    assert.ok(
+      metrics.docWidth <= metrics.viewportWidth && metrics.bodyWidth <= metrics.viewportWidth,
+      `Story modal horizontal overflow in ${theme} at ${viewport.width}x${viewport.height}: ${JSON.stringify(metrics)}`,
+    );
+  }
+
+  await page.evaluate(() => {
+    if (document.body.classList.contains("winampTheme")) {
+      document.getElementById("btn-winamp-theme").click();
+    }
+    const closeBtn = document.querySelector(
+      ".modal:not(.hidden) .modal-close, .modal:not([hidden]) button[aria-label*='Close']",
+    );
+    if (closeBtn) closeBtn.click();
+  });
+}
+
 async function run() {
   const { path: executablePath, warning } = resolveBrowserEngine("chromium");
   if (warning) console.warn(warning);
@@ -234,6 +290,7 @@ async function run() {
       await checkVoiceFooterLock(page, viewport);
       await checkLeftPanel(page, viewport);
       await checkWinampOverflow(page, viewport);
+      if (viewport.checkStoryModal) await checkStoryModal(page, viewport);
       console.log(
         `PASS ${viewport.width}x${viewport.height}: layout, footer and Winamp overflow checks.`,
       );

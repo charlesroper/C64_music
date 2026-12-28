@@ -218,11 +218,7 @@
       inset -1px -1px 0 #10101b;
   }
 
-  .winampTheme .sidStrip-group,
-  .winampTheme .narrativeProse details,
-  .winampTheme .narrativeProse table,
-  .winampTheme .narrativeProse-tableWrap,
-  .winampTheme .narrativeFigure {
+  .winampTheme .sidStrip-group {
     background: #1a1a28;
     border: 1px solid #090910;
     border-radius: 0;
@@ -274,55 +270,23 @@
     --sidStrip-cellIdleBorder: #ff4422;
   }
 
-  /* Modal, help panels, and Stats for Nerds. */
-  .winampTheme .modal-card {
-    background: linear-gradient(180deg, #323245 0%, #232333 100%);
-    border: 1px solid #090910;
-    box-shadow:
-      inset 1px 1px 0 #6e6e88,
-      0 18px 50px rgba(0, 0, 0, 0.78);
-  }
-  .winampTheme .modal-header {
-    background: var(--winamp-titlebarBg);
-    padding-top: 12px;
-    border-bottom: 1px solid #090910;
-  }
-  .winampTheme .modal-title,
-  .winampTheme .modal-sectionTitle,
+  /* Help panels and Stats for Nerds. */
   .winampTheme .voiceCard-name {
     color: #f2e2a6;
   }
-  .winampTheme .modal-directives,
-  .winampTheme .narrativeProse pre,
-  .winampTheme .narrativeProse th {
-    background: #000000;
-    border: 1px solid #090910;
-    border-radius: 0;
-    color: #00ff00;
-  }
+
   .winampTheme .archNotes strong,
-  .winampTheme .narrativeProse em,
-  .winampTheme .narrativeProse summary,
   .winampTheme .helpPopover-title,
   .winampTheme .hardwareControls-label,
   .winampTheme .sidStrip-label,
   .winampTheme .sourceViewer-label {
     color: #ecd07b;
   }
-  .winampTheme .archNotes code,
-  .winampTheme .narrativeProse code {
+
+  .winampTheme .archNotes code {
     background: #000000;
     color: #00ff00;
     border-radius: 0;
-  }
-  .winampTheme .narrativeProse blockquote,
-  .winampTheme .narrativeAlert {
-    --narrativeAlert-accent: #ecd07b;
-    background: #181826;
-    border-color: #090910;
-    border-left: 3px solid #ecd07b;
-    border-radius: 0;
-    color: #d5d5e4;
   }
   .winampTheme .helpPopover-trigger,
   .winampTheme .helpPopover-close,

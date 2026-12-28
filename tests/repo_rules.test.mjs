@@ -1084,6 +1084,7 @@ const MODULE_STRUCTURAL_SELECTORS = new Map([
   ["foundation.css", [/^(?:\*|:root|html|body)$/]],
   ["winamp-theme.css", THEME_SCOPED_SELECTORS],
   ["winamp-panels-theme.css", THEME_SCOPED_SELECTORS],
+  ["winamp-modal-theme.css", THEME_SCOPED_SELECTORS],
   ["winamp-fonts.css", THEME_SCOPED_SELECTORS],
   ["buttons.css", [/^button(?::(?:hover|active))?$/]],
   [
