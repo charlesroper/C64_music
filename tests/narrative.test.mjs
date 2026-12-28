@@ -145,7 +145,7 @@ test("NARRATIVE.md renders cleanly for the overlay", () => {
 
   const lines = md.split("\n");
   let inCode = false;
-  const isBlockStart = (line) => /^(#{1,6}\s|```|>|---|\s*([*-]|\d+\.)\s|$)/.test(line);
+  const isBlockStart = (line) => /^(#{1,6}\s|```|>|---|\||\s*<|!\[|\s*([*-]|\d+\.)\s|$)/.test(line);
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     if (line.startsWith("```")) {
@@ -173,6 +173,66 @@ test("NARRATIVE.md renders cleanly for the overlay", () => {
     renderMarkdownToHtml("[rel](docs/x.md)").trim(),
     '<p><a href="docs/x.md">rel</a></p>',
   );
+});
+
+test("NARRATIVE.md local images exist with non-empty alt text and internal anchors resolve", () => {
+  const md = read("NARRATIVE.md");
+  const html = renderMarkdownToHtml(md);
+
+  const imgTags = Array.from(html.matchAll(/<img\b([^>]*)>/g));
+  assert.ok(
+    imgTags.length >= 5,
+    `expected at least 5 embedded screenshots, found ${imgTags.length}`,
+  );
+  for (const [, attrs] of imgTags) {
+    const srcMatch = attrs.match(/\bsrc="([^"]+)"/);
+    const altMatch = attrs.match(/\balt="([^"]*)"/);
+    assert.ok(srcMatch, `image tag missing src attribute: <img${attrs}>`);
+    assert.ok(
+      altMatch && altMatch[1].trim().length > 0,
+      `image missing non-empty alt text: ${srcMatch[1]}`,
+    );
+    const src = srcMatch[1];
+    if (!/^https?:/i.test(src)) {
+      const assetPath = path.join(ROOT, decodeURIComponent(src));
+      assert.ok(fs.existsSync(assetPath), `local image asset does not exist: ${src}`);
+    }
+  }
+
+  const figures = Array.from(
+    html.matchAll(/<figure class="narrativeFigure">([\s\S]*?)<\/figure>/g),
+  );
+  assert.equal(
+    figures.length,
+    imgTags.length,
+    "every standalone image should render inside a figure",
+  );
+  for (const [, inner] of figures) {
+    const altMatch = inner.match(/\balt="([^"]*)"/);
+    const capMatch = inner.match(
+      /<figcaption class="narrativeFigure-caption">([\s\S]*?)<\/figcaption>/,
+    );
+    assert.ok(
+      capMatch && capMatch[1].trim().length > 0,
+      "every figure needs a visible italic caption",
+    );
+    const capText = capMatch[1].replace(/<[^>]+>/g, "").trim();
+    assert.notEqual(
+      altMatch[1].trim(),
+      capText,
+      `alt text must be distinct from visible caption: ${capText}`,
+    );
+  }
+
+  const headingIds = new Set(Array.from(html.matchAll(/<h[1-6]\s+id="([^"]+)"/g), (m) => m[1]));
+  const anchorLinks = Array.from(html.matchAll(/<a\s+href="#([^"]+)"/g), (m) => m[1]);
+  assert.ok(anchorLinks.length >= 1, "expected at least one internal #anchor link in NARRATIVE.md");
+  for (const target of anchorLinks) {
+    assert.ok(
+      headingIds.has(target),
+      `internal anchor #${target} does not match any rendered heading ID`,
+    );
+  }
 });
 
 test("every quotation in NARRATIVE.md appears verbatim in Galway's sources", () => {

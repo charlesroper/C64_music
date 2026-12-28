@@ -1,87 +1,121 @@
-# Galway 2664: history, architecture and source code
+# Galway 2664: the code behind the music
 
-[This repository](https://github.com/charlesroper/C64_music) | [Martin Galway's original source](https://github.com/MartinGalway/C64_music) | [Live player](https://charlesroper.github.io/C64_music/)
-
----
-
-## 1. What this project is
-
-Galway 2664 is a web workbench for Martin Galway's Commodore 64 game music. The name is a nod to Martin releasing his source code on GitHub in 2026 and writing the music for the Commodore 64, echoing four-digit chip numbers like the MOS 6502 processor and 6581 SID. It is built from the source code he wrote for Ocean Software from 1985 to 1987.
-
-The player runs Galway's 6502 code live rather than playing an audio recording. Galway wrote his music as a program for the Commodore 64. Your browser turns that program into machine code and runs it on a software model of the C64's processor and sound chip, computing every note live through your audio hardware.
-
-Galway uploaded the initial source files in April and May 2026. In October 2026, I forked the repository to build this player, working initially with Google Gemini 4 Argon and 3.8 Flash, then Hydrogen and Neon, mostly in Antigravity CLI (`agy`). I also made good use of DeepSeek v4.1 Flash 1017 in OpenCode.
-
-The archive holds the music and sound effects for Wizball, Arkanoid, Rambo: First Blood Part II, Green Beret and Game Over, plus Galway's notes on the custom assembler Ocean used.
-
-The first sections need no technical background. The later ones we dig into the code.
+[This repository](https://github.com/charlesroper/C64_music) | [Live player](https://charlesroper.github.io/C64_music/) | [Jump to Act 2: going deeper](#going-deeper) | [Martin Galway's source](https://github.com/MartinGalway/C64_music) | [Development log](https://github.com/charlesroper/C64_music/blob/main/DEVLOG.md)
 
 ---
 
-## 2. Why Galway's code is worth reading
+## Act 1: five tricks inside a 1980s sound chip
 
-The Commodore 64 had a sound chip called the SID, with three voices and a filter. It had no way to play recorded sound (samples). Music was written by setting the chip's registers directly, at the right moments, from a program that also had to share the processor with the game.
+### Why does this site run 1987 code instead of playing an MP3?
 
-Galway's sources show him working around those limits:
+In April and May 2026, Martin Galway put the source code for his Commodore 64 game music on GitHub. For nearly 40 years, those tracks survived as recordings or opaque binary files pulled from old game discs. Now you can read the actual instructions he typed for Ocean Software between 1985 and 1987.
 
-* **Faster timing.** One update per television frame gives 50 updates a second on a PAL machine. His Wizball program updates four times per frame, which allows much quicker note changes.
-* **Drums from a volume knob.** The chip could not play samples. He changed its master volume thousands of times a second to produce drum sounds.
-* **A hidden message.** The Rambo loading music secretly taps out the development team's names in Morse code.
-* **A built-in performance meter.** He changed the screen border colour while the music program ran, so the thickness of the coloured band showed how much processor time it used.
-* **A compact score format.** Each voice reads a stream of notes and commands, with loops and reusable phrases, rather than a long list of notes.
+Galway 2664 does not stream a recording of those tunes. Every time you press play, your web browser compiles Galway's original program into machine code and runs it live on a software model of a Commodore 64. The notes, volume swells and flickering screen symbols are calculated in real time, straight from his 1980s text files.
 
----
+The archive holds the music and sound effects for Wizball, Arkanoid, Rambo: First Blood Part II, Green Beret and Game Over, plus Galway's notes on the custom assembler Ocean used to build them. The name "Galway 2664" nods to the 2026 release year and the Commodore 64, echoing four-digit chip numbers of the era.
 
-## 3. What you see in the player
+![Blue Commodore 64 BASIC startup screen reading 64K RAM SYSTEM 38911 BASIC BYTES FREE, READY., LOAD"" and PRESS PLAY ON TAPE with a blinking block cursor and a dark button labelled Click or press any key to start.](assets/screenshots/boot-press-play-gate.png)
 
-* **Boot Sequence.** Every full page load opens on a C64 CRT that types `LOAD""` and waits at a PRESS PLAY ON TAPE prompt. Clicking, tapping or pressing a key unlocks audio and runs a `GALWAY 2664` Wizball tape loader with credits, loading bars, border raster stripes and tape audio before shrinking into the workbench monitor.
-* **Header, logo and version.** The white Galway 2664 logo uses Commodore 64 PETSCII glyphs that sparkle through VIC-II palette colours, beside the WebAssembly status light and CalVer version badge.
-* **Winamp Edition.** **Llama's ass edition** in the top-right workbench menu applies a classic Winamp 2 aesthetic without moving the workbench layout: gunmetal bevels, gold pinstripe titlebars, black playlist wells with phosphor-green tracks and royal-blue selection, a green-to-red drum boost slider, green-to-red oscilloscope traces and silver buttons with embedded green LEDs. The Pixelify Sans pixel font, self-hosted with its OFL licence file, styles Winamp titles, labels, controls, readouts and badges while playlists, the source viewer, help text and prose keep Arial. The same button reads **Galway 2664 edition** while the theme is active, and the choice persists across reloads in `localStorage` under `galway2664.winampTheme.v1`.
-* **Tune list and transport.** Choose a tune, pause, restart or fast-forward, or filter the list with the **All**, **Music** and **SFX / drums** pills. Per-voice Mute (`M`), Solo (`S`) and `DIGI M` buttons isolate or silence individual voices.
-* **Oscilloscopes.** Live waveform cards for the three voices and the Filter and Digi-Drum Card.
-* **Monitor and overlays.** The C64 Monitor displays Galway's live text screen with authentic C64 glyphs and a raster border showing processor load. **HUD row guide** labels the active game's diagnostic rows, and **CRT scanlines** switches the scanline effect. Beneath the monitor, **Inject C64 key** sends PETSCII keystrokes to the running routine, and the Morse banner decodes the hidden team credits during the Rambo loader.
-* **Source viewer and register strip.** Galway's assembly source highlights each active line as the music plays. Voice chips (`V1`, `V2`, `V3` and `DRM`) select which voice to follow alongside **Follow voice** (in Arkanoid Digi-Drums, `DRM` tracks `arkadrum.asm` while the voice chips stay on `arkanoid.asm`). **Edit source**, **View source**, **Assemble and run**, **Jump to symbol or label**, **Search source** and **Ocean assembler docs** let you edit, search and reassemble live. Below the columns, **SID registers (`$D400-$D418`)** shows live hex values in four lit groups: `V1`, `V2`, `V3` and Filter + Drums (`FLT`).
-* **Stats for nerds.** Toggles live audio and frame-timing readouts in six colour-coded health groups: green for normal, amber under pressure and red for bad. Select **?** for plain-English help on each metric, the one-second window and session peaks.
-* **Hardware and audio controls.** Switch chip models, change buffering delay or boost digital percussion:
-  * **SID chip.** Most Galway tracks were written for the 6581. Toggle between the 1982 MOS 6581 (analogue filter with mild saturation and combined-waveform quirks) and the 1987 MOS 8580 (cleaner switched-capacitor filter). Select **?** to read the full chip comparison.
-  * **Audio mode.** Defaults to **Playback** (waiting about 0.2 seconds for clean audio) and offers **Interactive** (lower delay, higher crackle risk) as an opt-in. Changing it restarts audio and reloads the current track; select **?** for the full trade-off and Firefox guidance.
-  * **PAL timing.** The workbench runs the PAL machine (50Hz, 985.2kHz and 312 lines). Wizball waits for PAL line 266, which lands at line 10 of the next frame on a 263-line NTSC display and runs about 20% fast and unevenly, while the PAL frequency table raises pitch by about 4%.
-  * **Drum boost (`$D418`).** Adjusts the volume boost (0.0x to 2.5x, default 1.3x) for Galway's 4-bit digital-to-analogue percussion on register `$D418`. It affects only pieces with dedicated drum routines (`arkadrum.asm` and `gameover.asm`), from 0.0x (silent) to 2.5x (boosted over musical chords).
+*The opening screen borrows the familiar cassette prompt of a real 1980s home computer to unlock browser audio before loading Wizball.*
 
-### Why the monitor looks like a crash
-
-At first glance, the flickering symbols on the C64 Monitor look like corrupted text from a crashed computer. Those glyphs are live numbers from Martin Galway's music program.
-
-A Commodore 64 text screen has 25 rows and 40 columns (1,000 slots). Each slot holds one number from `0` to `255`, and the video chip turns each number into a symbol on the screen: a letter, a digit, a graphic shape or an inverted light-on-dark character.
-
-While the music plays, Galway's program tracks hundreds of values, including note timers, volume levels, pitch settings and song positions. To watch those values live, he copied them straight into the 1,000 screen slots. Because the video chip draws every number as a character, a timer counting up looks like a letter stepping from `A` to `B` to `C`, and a pitch value looks like shifting shapes.
-
-The Commodore 64 was too slow to convert more than 200 numbers into readable text 50 times a second, and multi-digit numbers would have taken two or three slots each and overflowed the single screen. Copying one raw number into one screen slot was fast and kept the music on time.
-
-Galway read the symbols through a fixed layout, visual motion and slow-motion stepping:
-
-* **Row 0.** Main timers and song pointers from Zero Page, the computer's fast workspace. At the top right, he converted the song speed into a readable number and printed `Y` or `N` for each of the three voices.
-* **Rows 3, 6 and 9.** Instrument settings for Voice 1, Voice 2 and Voice 3.
-* **Rows 15, 17 and 19.** Live playing state for Voice 1, Voice 2 and Voice 3.
-* **Rows 12 and 21.** Sound filter settings.
-* **Movement rather than spelling.** A slot that cycles through `@`, `A`, `B` and `C` is a working timer, a slot that freezes shows that a part of the music has stopped and a slot that flashes between normal and inverted colours shows an on/off switch flipping.
-* **Slow-motion inspection.** In Wizball, Arkanoid and Game Over, pressing the `*` key slows the music to a crawl so each symbol change can be watched one step at a time.
-
-A short glossary for the sections below:
-
-* **6502 / 6510.** The processor family in the Commodore 64.
-* **Assembly language.** Human-readable text that maps almost one-to-one to processor instructions.
-* **Register.** A memory address that controls hardware. `$D418` is the SID's master volume register. The `$` means the number is hexadecimal.
-* **Raster.** The beam that draws the television picture line by line. The VIC-II is the video chip that tracks it.
-* **PAL and NTSC.** The European and North American television standards. PAL runs at 50 frames a second and NTSC at about 60.
+You do not need any background in vintage computers, programming or electronics to follow Act 1. If you want the register addresses, assembly listings and emulator plumbing afterwards, [jump straight to Act 2](#going-deeper).
 
 ---
 
-## 4. Galway's techniques in detail
+### How did a home computer sound this good?
 
-### Four updates per frame (200Hz)
+The Commodore 64 came with a sound chip called the SID. It offered three musical voices, a simple filter and a master volume control. Unlike modern computers, it had no way to play recorded sound files. Worse, the music program had to share one modest processor with the whole video game: graphics, enemies, collision checks and joystick input all fought for the same slice of time.
 
-In `wizball.asm`, the routine `DREFRESH` (lines 608 to 624) waits for the video chip's raster line counter to reach a set line, runs the music update, then waits for the next line. It does this four times per frame, at lines 32, 110, 188 and 266. That is 200 updates a second on a PAL machine.
+Galway treated those limits like a set of puzzles. Across the five games in this archive, his source code keeps pulling off five practical tricks:
+
+* **Faster timing:** a European television redraws its picture 50 times a second, so most game music updated at that pace. In Wizball, Galway ran his music engine four times per television frame, giving him 200 updates a second for razor-sharp note changes and shimmering chords.
+* **Drums from a volume knob:** because the sound chip could not play recordings, Galway turned its master volume knob up and down thousands of times a second. Rapid volume flickers fool the human ear into hearing crisp hi-hats, snares and kick drums.
+* **A hidden message:** while the Rambo cassette loader played its tune, the music secretly tapped out the development team's names in morse code using a single square-wave beep.
+* **A stopwatch made of paint:** with no modern profiling tools to measure how much processor time his music consumed, Galway told the computer to paint the television screen border white while his music code ran and black when it finished. A thicker white stripe meant slower code.
+* **A tiny score language:** instead of storing every note in a song one after another, each voice read a compact stream of commands, loops and reusable phrases. That kept an entire soundtrack small enough to squeeze into spare corners of a 64KB machine.
+
+![Close-up of the workbench oscilloscope and register panels showing four live waveform cards for Voice 1, Voice 2, Voice 3 and Filter and Digi-Drum beside the Wizball metadata card, highlighted assembly code and the lit SID register strip.](assets/screenshots/oscilloscopes-sid-registers.png)
+
+*Three simple musical voices and one filter drive the entire soundtrack; the bottom strip shows the live hardware numbers changing as each note sounds.*
+
+---
+
+### Why does the monitor look like a crash?
+
+Open the player and the centre panel looks alarming: a black box full of jittering letters, blocks and punctuation marks, flanked by flashing grey-and-white stripes. It looks like a computer failing in real time.
+
+In fact, you are looking directly at Martin Galway's own workbench screen. A Commodore 64 text display holds 25 rows of 40 characters: 1,000 slots in total. Each slot stores a single number from 0 to 255, and the video chip turns that number into a symbol on screen.
+
+While the music plays, Galway's program tracks hundreds of fast-moving values: note timers, volume levels, pitch bends and song positions. Converting 200 numbers into tidy decimal digits 50 times a second would have been too slow, and multi-digit readouts would not have fitted on one screen. So Galway copied each raw number straight into a screen slot.
+
+![Live C64 text monitor filled with shifting white and grey glyphs, bright horizontal white raster stripes across the top, bottom and sides, and overlaid blue guide tags naming Row 0 through Row 24 plus an amber speed indicator.](assets/screenshots/c64-monitor-hud-guide.png)
+
+*Turning on the HUD row guide maps Galway's cryptic grid of moving symbols back to the timers, voice blocks and filter settings underneath.*
+
+Reading the screen takes a small shift in habit. A slot cycling from `A` to `B` to `C` is a healthy timer ticking forward. A frozen slot means a voice has stopped. A symbol flashing between light-on-dark and dark-on-light is an on/off switch flipping. Across Wizball, Galway kept a fixed layout:
+
+* **Row 0:** main timers and song positions, with a readable speed number and three `Y`/`N` voice flags at the top right.
+* **Rows 3, 6 and 9:** instrument settings for voices 1, 2 and 3.
+* **Rows 15, 17 and 19:** live playback state for voices 1, 2 and 3.
+* **Rows 12 and 21:** sound filter presets and live cutoff values.
+
+When something looked wrong in 1987, Galway did not stare at a blur. In Wizball, Arkanoid and Game Over, pressing the `*` key slows the music down to a crawl so every shifting symbol can be watched one step at a time.
+
+---
+
+### In Martin Galway's own words
+
+The nicest surprise in these files is not just the music. It is the dry British humour tucked into the margins of 40-year-old source code and comments.
+
+In his 14 April 2026 release note, Galway explained why he freed the archive:
+
+> Music source files from 1980's Commodore 64 games
+>
+> So that folks can read through, analyse & understand the music players and how I went about doing my work. Feel free to re-assemble, modify & generate new music. Please credit the original author of this work, Martin Galway. I am the current copyright owner in all this music & programming code, but was not the owner at the time it was created in the 1980's. I acquired the rights from Infogrames later. "Wizball" used the "1st Generation" player, whose design had been in use since 1984 thu about mid-1987. The 2nd Generation player was first used on "Athena" - written for that game, in fact - and later on games like Times Of Lore and Insects In Space
+>
+> -Martin Galway April 14th 2026
+
+The quotations below appear word for word in the original source files.
+
+From `ocean_assembler_directives.txt`, explaining the `DFM` text directive:
+
+> "This is where you would put text into your program like 'Hello Mum' or 'I Love Gary Bracey.' Or something more useful & relevant to your program lol."
+
+On Ocean's `ADD` shorthand:
+
+> "Packages a CLC with an ADC to save you some typing"
+
+On filling empty memory with `$DD` using `DFS`:
+
+> "a common random/magic number I used which would not crop up as a result of code running... so I could assume it was untouched RAM"
+
+From `wizball.asm`, noting the remaining room in memory (line 3768):
+
+> "I've currently got 7.5K to play with"
+
+And the closing line of `wizball.asm` (line 3775):
+
+> "This is the end of the source file... (or is it?)"
+
+And the credit at the top of `gameover.asm`:
+
+> "Design, code, music & arrangements by Martin Galway"
+
+---
+
+## Going deeper
+
+Up to here, everything works on plain English and intuition. Act 2 opens the bonnet for retro-computing enthusiasts and curious programmers: exact MOS 6510/6502 assembly excerpts, SID register addresses (`$` marks hexadecimal), raster line numbers and the WebAssembly pipeline that keeps the music running inside your browser.
+
+---
+
+## Act 2: inside the drivers and the emulator
+
+### How do the music routines keep time at 200Hz?
+
+The Commodore 64 ran on two television standards: European PAL (50 frames a second, 312 scanlines per frame, 985.2kHz CPU clock) and North American NTSC (about 60 frames a second, 263 scanlines). Rather than relying on a single once-per-frame interrupt, `wizball.asm` polls the VIC-II video chip's raster line counter (`$D012` and the high bit of `$D011`) four times during every PAL frame.
+
+In `wizball.asm`, the routine `DREFRESH` (lines 608 to 624) waits for lines 32, 110, 188 and 266, calling `REFRESH` and updating the `$0400` screen memory at each stop. Four stops per 50Hz frame gives a steady 200Hz heartbeat.
 
 ```assembly
 DREFRESH       LDA #32
@@ -94,9 +128,7 @@ REF2           LDA #110
                JSR RefScreen2
 ```
 
-The listing shows the first two of the four steps. The waiting happens in `WAITCLOCK00` and `WAITCLOCK80`, which compare `$D012` with the target line. Line 266 is reached by waiting for line 10 with the high bit of `$D011` set. Whitespace in all listings is condensed.
-
-Tempo is set by a 16-bit speed value, `Refsp`. On every tick, `WAITCLOCKb` adds it to a running total, `CREFSP`. The music routine runs only when the high byte of the total changes:
+Tempo lives inside a 16-bit fractional accumulator: on every tick, `WAITCLOCKb` adds the speed constant `Refsp` to a running total `CREFSP`. The driver advances a musical step only when the high byte carries over.
 
 ```assembly
 WAITCLOCKb     LDA Refsp
@@ -111,24 +143,33 @@ WAITCLOCKb     LDA Refsp
                RTS
 ```
 
-A value of `$0100` runs the music on every tick, `$0080` on every second tick and `$0040` on every fourth. The starting values differ by file:
+| Source file | Default `Refsp` | Effective rate (PAL) | `DREFRESH` raster lines |
+| --- | --- | --- | --- |
+| `wizball.asm` | `$100` (line 3773) | 200Hz | 32, 110, 188, 266 |
+| `arkanoid.asm` | `$080` ("100Hz P.A.L.") | 100Hz | 57, 117, 172, 237 |
+| `gameover.asm` | `$0040` | 50Hz | 32, 110, 188, 266 |
 
-* `wizball.asm` sets `refsp EQU $100` (line 3773).
-* `arkanoid.asm` sets `refsp EQU $080`, commented "Opening Sequence (100Hz P.A.L.)".
-* `gameover.asm` sets `refsp EQU $0040`.
+> [!NOTE]
+> Line 266 of `wizball.asm` waits for line 10 with the high bit of `$D011` set. On a 263-line NTSC television, that wait wraps past the end of the frame and runs roughly 20% faster and unevenly, while the PAL frequency table nudges pitch up by about 4%. Only `arkanoid.asm` stays below line 263 on all four ticks.
 
-Wizball and the non-drum Game Over routines share the same `DREFRESH` raster lines (32, 110, 188 and 266). Only Arkanoid uses a different set (57, 117, 172 and 237), which stays below line 263 and therefore works on both PAL and NTSC frames. In Wizball, Arkanoid and Game Over, the asterisk key sets `Refsp` to 1, which slows the music to a crawl for inspection.
+---
 
-### Drums from the volume register
+### How do you make drums out of a volume register?
 
-The SID's master volume is the low four bits of `$D418`, giving 16 levels. Writing new values to it at audio rates turns the volume control into a crude 4-bit digital-to-analogue converter. Galway used it two ways:
+The SID's master volume lives in the bottom four bits of register `$D418`, offering 16 loudness levels from 0 to 15. Writing new levels to `$D418` fast enough turns the volume control into a crude 4-bit digital-to-analogue converter (DAC).
 
-* **Calculated drums in `arkadrum.asm`.** Drum routines such as `HIHAT` (line 138 onward) compute each value with arithmetic, adding a constant to a running total and masking it to four bits (`AND #15`), then write the result to `$D418`. The routine `PLEY` starts whichever drum the score has requested.
-* **Stored samples in `gameover.asm`.** The tables `ROCKBASS` and `ROCKSNARE` hold recorded sounds, two 4-bit values per byte. The playback loop shifts out the high four bits and writes them, then writes the low four bits after a few padding `NOP` instructions that keep the timing even.
+Galway built two completely different drum engines around that single register:
 
-### The Morse code in the Rambo loader
+* **Calculated percussion (`arkadrum.asm`):** routines such as `HIHAT` (line 138 onward) generate each sample on the fly using integer arithmetic, adding a constant to a running accumulator, masking it down to four bits with `AND #15` and writing straight to `$D418`.
+* **Stored 4-bit samples (`gameover.asm`):** the tables `ROCKBASS` and `ROCKSNARE` pack two 4-bit drum samples into every byte. The interrupt loop shifts out the upper nibble, writes it to `$D418`, burns a few padding `NOP` cycles to keep pitch even and writes the lower nibble.
 
-`rambload.asm` contains four `Code` commands that jump to machine-code routines in the middle of the score. `STARTMC` (line 885) begins the Morse section, `MCFC1` (line 888) and `MCFC2` (line 891) step the carrier down to follow the bass and `YNCREMENT` (line 953) transposes Voice 1 upward inside a 64-step loop. `STARTMC` (line 1232) points the music driver at a different routine, `MCREFR`:
+In the player, the **Drum boost (`$D418`)** slider scales those 4-bit writes from 0.0x (silent) up to 2.5x (default 1.3x), making the percussion audible over louder chords on modern speakers without distorting the rest of the mix.
+
+---
+
+### How does Rambo hide morse code inside its loader?
+
+`rambload.asm` slips four `Code` commands straight into its score data, allowing the music to jump directly into custom 6502 machine code mid-tune. `STARTMC` (line 885) kicks off the transmission, `MCFC1` (line 888) and `MCFC2` (line 891) step the carrier pitch down to follow the bass line and `YNCREMENT` (line 953) transposes voice 1 upward in a 64-step loop.
 
 ```assembly
 STARTMC        LDA #$A0:STA $D406
@@ -140,19 +181,26 @@ STARTMC        LDA #$A0:STA $D406
                STY MUS+2
 ```
 
-The excerpt stops before the lines that clear Voice 1's other registers. Voice 1's frequency starts at `$224B`, about 516Hz on PAL and 535Hz on NTSC. `MCFC1` and `MCFC2` later step the carrier down to `$1B38` (about 409Hz PAL, 425Hz NTSC) and `$19B1` (about 386Hz PAL, 401Hz NTSC).
+![Rambo loader monitor showing the decoded team credits BILL BARNA, DAVID COLLIER, MARTIN GALWAY, TONY POMFRET and STEVE WAHID above a green status banner reading SECRET MORSE TRANSMITTER ACTIVE (STARTMC / $D400-$D401) and CHAR 22/54: 'M'.](assets/screenshots/rambo-morse-banner.png)
 
-`MCREFR` reads the table at `Secret` one letter at a time, looks up each letter's dots and dashes in `CodeTab` and switches Voice 1's gate on (control value 33) and off (32) for each. The table stores the names without spaces and spells:
+*The Morse banner decodes Galway's hidden team roll call letter by letter as `MCREFR` toggles voice 1 on and off.*
 
-BILL BARNA, DAVID COLLIER, MARTIN GALWAY, TONY POMFRET, STEVE WAHID
+<details>
+<summary>Inspect the `MCREFR` state machine and carrier frequencies</summary>
 
-When the table ends, the routine restores the normal music driver.
+The excerpt stops before `STARTMC` (line 1232) clears voice 1's remaining registers. Voice 1 starts at `$224B` (about 516Hz on PAL, 535Hz on NTSC), then `MCFC1` and `MCFC2` step the carrier down to `$1B38` (409Hz PAL, 425Hz NTSC) and `$19B1` (386Hz PAL, 401Hz NTSC).
 
-### The border as a profiler
+`MCREFR` walks the table at `Secret` one byte per character, stored as `2*letter`, so the pointer `MWK` counts characters while tracking the next letter. It looks up each letter's dots and dashes in `CodeTab` and toggles voice 1's gate register between 33 (on) and 32 (off). When `READ` hits the terminator, `MCREFR` restores `MUS` back to `REFRESH` and `MWK` equals the full 54-character message:
 
-In 1987, developers had no performance profilers or debugging overlays. To measure how many clock cycles his music routines used, Galway turned the Commodore 64's video border into an oscilloscope.
+`BILL BARNA, DAVID COLLIER, MARTIN GALWAY, TONY POMFRET, STEVE WAHID`
 
-The VIC-II video chip drew the television picture line by line from top to bottom (312 scanlines per frame on a European PAL display). Wizball disables interrupts with `SEI` (line 427) and calls `REFRESH` from the polled `DREFRESH` raster loop. At the start of the update, `REFRESH` increments the border colour register, `BDR` (`$D020`), turning the border white. At the end of the update, it decrements the register back to black:
+</details>
+
+---
+
+### How does the border turn into a performance profiler?
+
+In 1987, the Commodore 64 had no software profiler. Galway measured CPU budget by writing to the border colour register `BDR` (`$D020`). In `wizball.asm`, `REFRESH` disables interrupts with `SEI` (line 427), increments `$D020` to turn the border white on entry and decrements it back to black on exit:
 
 ```assembly
 REFRESH        PHP
@@ -166,137 +214,55 @@ xit            DEC BDR
                RTS
 ```
 
-While the processor computed music tables and updated SID registers, the television electron beam kept sweeping downwards. Turning the border white at entry and black at exit painted a horizontal stripe across the border, whose height in scanlines showed exactly how much processor time the music used per frame.
+Because the electron beam keeps sweeping down the 312 PAL scanlines while the CPU computes music tables, the height of that white horizontal bar measures the exact cycle cost of each frame. In the same file, `DREFCOLOUR EQU 15` (line 418) paints the border light grey while copying debug telemetry into `$0400` (Arkanoid and Game Over set `DREFCOLOUR` to 0).
 
-If the white bar grew too tall, the music was stealing too many cycles from game graphics and sprite routines.
-
-The WebAssembly emulator (`src/wasm/c64_engine.c`) reproduces this by recording the active border colour for each of the 312 scanlines into a buffer whenever code writes to `$D020`. The web canvas draws visible scanlines 20 to 291 from that PAL buffer, so Galway's debug raster bars flicker and resize in real time as they did on his workbench monitor in 1987.
-
-In the same file, `DREFCOLOUR EQU 15` in `wizball.asm` (line 418) temporarily turns the border light grey while copying debug telemetry (voice pointers, clocks and filter values) into screen memory at `$0400`. The Arkanoid and Game Over files set `DREFCOLOUR` to 0.
-
-### A bytecode score
-
-Each voice has a 16-bit pointer (`PC0`, `PC1`, `PC2`) into its own score. Values from `$C0` (`COM`) upward are commands, dispatched through the jump tables `vt0`, `vt1` and `vt2`. Lower values are notes, with `$5F` (`Rest`) as a rest. The commands, defined as offsets from `COM` in `wizball.asm`, include:
-
-* `Call` and `Ret` for reusable phrases.
-* `For` and `Next` for loops.
-* `Filter` for the SID filter.
-* `Code` for a jump to arbitrary machine code, as the Morse routine uses.
-* Others include `FLoad`, `Freq`, `Transp` and `Master`.
+Our WebAssembly core captures the active border colour at each of the 312 scanlines whenever code writes to `$D020`, and the monitor renders visible lines 20 to 291. Those jittering stripes are accurate cycle-cost bars, behaving as they did on Galway's CRT in 1987.
 
 ---
 
-### Community analysis: toolchains and modern reassembly
+### How is the score encoded, and why won't modern assemblers touch it?
 
-When Galway released the source files in April 2026, a [Hacker News discussion](https://news.ycombinator.com/item?id=47900398) examined the history, toolchains and preservation hurdles behind the code:
+Every voice holds a 16-bit pointer (`PC0`, `PC1`, `PC2`) into a compact bytecode stream. Bytes from `$C0` (`COM`) upward are commands dispatched through jump tables (`vt0`, `vt1` and `vt2`): `Call` and `Ret` reuse phrases, `For` and `Next` loop sections, `Filter` updates the SID filter, `Code` escapes to raw machine code and commands such as `FLoad`, `Freq`, `Transp` and `Master` shape phrasing. Lower bytes are notes, with `$5F` (`Rest`) marking silence.
 
-* **Cross-development on host machines.** For most 1986 and 1987 projects, Ocean developers assembled code on dedicated host machines, primarily the Tatung Einstein or early MS-DOS PCs, running proprietary cross-assemblers and piping binaries over a cable to test on the C64. The November 1985 `rambload.asm` loader is the exception: Galway developed it natively on a C64 with Zeus 64 Assembler. Host development stopped code loss whenever an experimental routine crashed the machine.
-* **Proprietary assembler directives.** Galway's source used in-house Ocean assembler syntax, including directives such as `ORG`, `DSP`, `DFS`, `ADD` (which combined `CLC` and `ADC`), `SUB` (combining `SEC` and `SBC`) and caret notation (`^`) for high bytes.
-* **Modern reassembly hurdles.** Developers attempting to assemble Galway's original files found that modern open-source 6502 toolchains (such as `acme`, `xa65` or `ca65`) rejected Ocean's custom directives. Compiling Galway's raw source required syntax translation or a dedicated assembler written for Ocean's 1980s dialect.
-* **Early browser experiments.** Within hours of the release, readers used large language models to transcribe Galway's custom bytecode tables and build experimental JavaScript and Web Audio players.
-* **Legal provenance.** Commenters praised Galway for securing a clean rights recovery from Infogrames and publishing the work under GPL-3.0, avoiding the corporate archive limbo typical of vintage commercial games.
+When the source files landed in April 2026, a [Hacker News thread](https://news.ycombinator.com/item?id=47900398) highlighted why modern 6502 assemblers such as `acme`, `xa65` and `ca65` rejected them out of the box. Galway wrote most of the 1986 and 1987 files on dedicated host machines (primarily the Tatung Einstein or early MS-DOS PCs) using Ocean Software's proprietary cross-assembler, piping binaries over a cable to the C64. Only the November 1985 `rambload.asm` loader was written natively on a C64 with Zeus 64 Assembler.
+
+Ocean's dialect introduces custom directives (`ORG`, `DSP`, `DFS`, `ADD` combining `CLC` and `ADC`, `SUB` combining `SEC` and `SBC`) and caret syntax (`^`) for high bytes. Commenters also noted the unusual legal clarity: Galway recovered the rights from Infogrames and released the archive under GPL-3.0.
 
 ---
 
-## 5. How the player works
+### How does the browser workbench emulate the whole machine?
 
-### Assembler (`src/ocean_assembler.js`)
+Galway 2664 runs as a zero-build static web app. Everything from compiling the assembly source to synthesising the audio happens inside your browser:
 
-A JavaScript assembler reads Galway's `.asm` files. It implements the directives in `ocean_assembler_directives.txt`: `ORG`, `ENT`, `DFS`, `DFB`, `DFW`, `DFL`, `DFH`, `DFM`, `DSP`, `DFC`, `ADD`, `SUB` and `EQU`, plus the expression operators `MOD`, `OR`, `XOR`, `DIV`, `AND`, `#` and `^`. It resolves labels in three passes and produces a memory image plus a map from addresses to source lines, which the source viewer uses.
+1. **Ocean cross-assembler (`src/ocean_assembler.js`):** reads Galway's original `.asm` text directly, implementing every directive in `ocean_assembler_directives.txt` (`ORG`, `ENT`, `DFS`, `DFB`, `DFW`, `DFL`, `DFH`, `DFM`, `DSP`, `DFC`, `ADD`, `SUB` and `EQU`) plus the operators `MOD`, `OR`, `XOR`, `DIV`, `AND`, `#` and `^`. Three passes resolve labels into a 64KB memory image and an address-to-line map.
+2. **Source Index (`src/source_index.js`):** binds the assembled line map to the **Source Viewer** so each active voice (`V1`, `V2`, `V3` and `DRM`) highlights the exact instruction running right now.
+3. **WebAssembly 6510/VIC-II/SID core (`src/wasm/c64_engine.c`):** about 25KB of freestanding C compiled to WebAssembly. It emulates cycle-counted MOS 6510 instructions, the VIC-II raster counter (63 cycles per line on PAL, 65 on NTSC) and a SID model with three oscillators, envelopes, noise, `$D418` DAC output and a 2x-oversampled Chamberlin state-variable filter. A 15Hz high-pass stage mirrors the motherboard output capacitor, and a cubic `soft_saturate` curve replaces hard clipping.
 
-### Emulator (`src/wasm/c64_engine.c`)
+![Source viewer displaying gameover.asm with Follow voice checked, voice chip V1 selected in cyan and line 1956 highlighted inside the TITLE0 loop.](assets/screenshots/source-viewer-live.png)
 
-The emulator is written in C and compiled to WebAssembly, a compact binary format that browsers run at near-native speed. The file is about 25KB. It contains:
+*Because the assembler records the exact source line for every byte it emits, the workbench follows Galway's loops live as the music plays.*
 
-* A 6510 processor that counts cycles for each instruction.
-* A VIC-II raster counter, at 63 cycles per line (PAL) or 65 (NTSC), so the raster waits above behave as they did on the machine.
-* A SID with three oscillators, envelope generators, a noise source, the `$D418` volume channel and a filter.
+<details>
+<summary>Deep dive: Engine Core, AudioWorklet, Boot Handoff and latency</summary>
 
-The filter is a 2x-oversampled Chamberlin state-variable design. The output stage has a high-pass at about 15Hz, modelled on the capacitor that blocks direct current on a real machine's audio output and a soft saturation curve (`soft_saturate`) in place of hard clipping.
+The **Engine Core** (`src/engine_core.js`) wraps the WebAssembly emulator, six game-specific **Loader Adapters**, audio rendering and **Telemetry Snapshots** behind an ordered message interface. During a **Track Load**, the clock freezes and emits silence until the **Loader Adapter** finishes, guaranteeing every tune starts cleanly at frame 0. The same core runs inside the browser `AudioWorkletProcessor` (`src/audio_worklet.js`) for live audio and in-thread for automated Node.js tests.
 
-### Boot Sequence and Boot Handoff (`src/boot_sequence.js`, `src/boot_handoff.js`)
+**Audio Lifecycle** (`src/audio_lifecycle.js`) owns the single active `AudioContext`, managing capture-phase gesture unlock, `navigator.audioSession.type` and clean replacement when switching between **Playback Mode** and **Interactive Mode**. **Player Engine** (`src/player_engine.js`) keeps assembling on the main thread, compiles `c64_engine.wasm` once, prewarms assemblies in a Web Worker and exchanges six pooled transferable `ArrayBuffer` telemetry snapshots at a fixed 62.5Hz.
 
-The Boot Sequence mounts before the WASM engine and source files finish downloading, using a static boot-pending state in the HTML to hide the workbench from first paint. `src/boot_sequence.js` steps through power-on, BASIC, typing, PRESS PLAY, tape load, READY and collapse while the Workbench View skips rendering.
+The **Boot Sequence** (`src/boot_sequence.js`) stays visible from first paint using a static boot-pending flag so browsers never flash the unstyled workbench. Clicking the **Press Play Gate** unlocks **Audio Lifecycle**, arms tape loading audio (`src/tape_loading_sound.js`) and hands off through **Boot Handoff** (`src/boot_handoff.js`) once first-frame telemetry is ready, fading over 2.4 seconds. `?skipBoot=1` and reduced motion reveal the workbench immediately and start paused.
 
-The PRESS PLAY gate is the user gesture that unlocks browser audio through **Audio Lifecycle**, while **Tape Loading Sound** (`src/tape_loading_sound.js`) subscribes directly to Audio Lifecycle readiness and disarms immediately on `stop()`.
+</details>
 
-**Boot Handoff** (`src/boot_handoff.js`) coordinates gate activation, Web Worker assembly prewarm, Player Engine audio preparation, cancellable first-frame readiness (`waitBeforeFade`) and initial **Load Target** playback. Normal completion starts audio, clears the boot-pending state and fades the overlay over 2.4 seconds, while `?skipBoot=1` and reduced motion reveal the workbench immediately and start paused.
+> [!TIP]
+> **Audio latency trade-off:** **Playback Mode** (the default, stored in `localStorage` under `galway2664.audioMode.v1`) waits about 192ms on Chromium for glitch-free audio. Opt-in **Interactive Mode** (or `?latency=interactive` for a single load) drops delay to about 16ms but can crackle under load. Firefox ignores `latencyHint` and defaults to about 11ms; setting `media.cubeb_latency_mtg_frames=4096` in Beta or Nightly `about:config` switches Android to its deep-buffer path (~190ms). Read the full [audio delay guide](https://github.com/charlesroper/C64_music/blob/main/docs/audio-latency.md) or [Firefox latencyHint research](https://github.com/charlesroper/C64_music/blob/main/docs/research/firefox-audiocontext-latencyhint.md).
 
-### Engine core (`src/engine_core.js`)
-
-The Engine Core owns the WebAssembly emulator, the Loader Adapters, audio rendering and the Telemetry Snapshot. The main thread sends it ordered messages to initialise the sample rate, load a track from assembled bytecode, play, pause, change hardware options, inject a key or request telemetry.
-
-A Track Load freezes the emulator clock and emits silence until the Loader Adapter finishes, so the tune starts at frame 0. Commands that arrive during a load wait in a queue and apply in order afterwards, and the same core interface runs in-thread for tests and inside the AudioWorklet for live audio.
-
-### Browser audio (`src/audio_lifecycle.js`, `src/player_engine.js`)
-
-**Audio Lifecycle** (`src/audio_lifecycle.js`) owns the single active Web Audio context for the session. It handles constructor option fallback, sets `navigator.audioSession.type`, attaches one capture-phase document gesture listener set that auto-detaches when running (and re-arms if a replaced context opens suspended), notifies subscribers and replaces the context on Audio mode switches.
-
-**Player Engine** (`src/player_engine.js`) consumes Audio Lifecycle, keeps the assembler and Source Index on the main thread, compiles `c64_engine.wasm` once and sends assembled bytecode and symbols to the Engine Core over the worklet `MessagePort`. On phones, Audio Lifecycle unlocks audio on the first gesture and prepares the worklet immediately, while the worklet queues commands until its Engine Core is ready and picks up the hardware sample rate (44.1kHz or 48kHz) without resetting loaded C64 RAM.
-
-Reusable telemetry buffers move hardware state back at a fixed 62.5Hz from a six-buffer pool, so the rendering loop never touches emulator internals directly. Diagnostics count late blocks (over the 2.67ms budget) separately from missed quanta, keep session peaks until reload and report audio sub-phase and main-thread frame costs beside the audio totals.
-
-Audio mode is stored in `localStorage` under `galway2664.audioMode.v1`, and `?latency=interactive` or `?latency=playback` overrides it for one load without saving. Output delay (`out` in Stats for nerds) is separate from telemetry:
-
-* **Chromium Playback.** Reported about 192ms output delay and played cleanly.
-* **Chromium Interactive.** Reported about 16ms output delay and popped under load.
-* **Firefox.** Discards `latencyHint` and reported about 11ms with pops by default; setting `media.cubeb_latency_mtg_frames=4096` in Beta or Nightly `about:config` switches Android's audio backend above its 4,000-frame deep-buffer threshold, raising output delay to about 190ms for clean playback (`2048` does not). Stable hides `about:config`, and `chrome://geckoview/content/config.xhtml` is unsupported.
-
-All live readouts share the same telemetry snapshot, so the monitor, oscilloscopes, register readouts and source follow lead the sound by roughly the output delay. See [Audio delay and clean playback](https://github.com/charlesroper/C64_music/blob/main/docs/audio-latency.md), the [browser verification guide](https://github.com/charlesroper/C64_music/blob/main/docs/agents/browser-verification.md) and the [Firefox latencyHint research](https://github.com/charlesroper/C64_music/blob/main/docs/research/firefox-audiocontext-latencyhint.md).
-
-### Interface
-
-The workbench layout adapts to the screen size:
-
-* **Desktop.** Three columns show the tunes and controls on the left, the live C64 monitor and oscilloscopes in the centre and the assembly source viewer on the right. Viewports shorter than 1200px keep the three columns and scroll vertically.
-* **Laptop and tablet.** From 821px to 1200px wide, the monitor and tune controls sit side by side and the assembly source spans the full width below.
-* **Mobile.** Narrow screens stack into one column with four tabs: **All panels**, **Monitor**, **Tunes** and **Source**.
-* **Voice chip states.** The `V1`, `V2`, `V3` and `DRM` chips track four states: grey dot when disabled, coloured dot when unselected, neutral border when selected and voice-coloured border when following. Selecting an unselected chip starts following; selecting the active chip toggles following while keeping **Follow voice** synchronised.
-* **Adaptive source viewer.** Assembly tracking uses `requestAnimationFrame` interpolation tailored to step distance: up to 120px eases over 90ms, 121px to 500px eases over 130ms and larger jumps pre-position near the target and ease the final 40 pixels over 70ms. Touch or mouse scrolling cancels active transitions at once.
-* **Character display and logo.** Screen memory at `$0400` and the Galway 2664 header logo render with authentic 8x8 glyphs for all 256 PETSCII characters (`src/c64_charset.js`), supporting uppercase and lowercase text. The white logo sparkles through Commodore 64 palette colours 1.2 seconds after boot, on click and every 10 seconds.
+> [!IMPORTANT]
+> **Source viewer responsiveness:** scrolling follows the active line with `requestAnimationFrame` easing (90ms up to 120px, 130ms for 121px to 500px, and pre-positioning plus a 70ms ease across the final 40 pixels for larger jumps). Touch or mouse scrolling cancels transitions immediately.
 
 ---
 
-## 6. In Galway's words
+### Epilogue: how this workbench was built
 
-These are exact quotations from the source files.
+In October 2026, Charles Roper forked Martin Galway's repository to build Galway 2664. The assembler, emulator and interface were built collaboratively with Gemini 4 Argon and 3.8 Flash in Google Antigravity CLI and DeepSeek v4.1 Flash in OpenCode, with Roper listening, testing on a phone and steering every decision.
 
-From `ocean_assembler_directives.txt`, on `DFM`:
-
-> "This is where you would put text into your program like 'Hello Mum' or 'I Love Gary Bracey.' Or something more useful & relevant to your program lol."
-
-On `ADD`:
-
-> "Packages a CLC with an ADC to save you some typing"
-
-On `DFS` with a fill value, he describes `$DD` as:
-
-> "a common random/magic number I used which would not crop up as a result of code running... so I could assume it was untouched RAM"
-
-From `wizball.asm`, the comment beside the memory budget (line 3768):
-
-> "I've currently got 7.5K to play with"
-
-And the comment that closes the file (line 3775):
-
-> "This is the end of the source file... (or is it?)"
-
-The header of `gameover.asm` reads:
-
-> "Design, code, music & arrangements by Martin Galway"
-
----
-
-## 7. How it was made and tested
-
-Martin Galway uploaded his original assembly files to GitHub in April and May 2026. In October 2026, Charles Roper forked the repository to build this player. It was built by vibe coding with Gemini 4 Argon and 3.8 Flash in Google Antigravity CLI and DeepSeek v4.1 Flash in OpenCode, with Roper listening, testing on a phone and directing changes. The assembler, emulator and interface were written that way. Errors are likely and corrections are welcome.
-
-`npm test` runs the built-in Node.js test suite on Node.js 26+ across all 13 `tests/*.test.mjs` files with zero external dependencies. Unit and seam suites verify the WebAssembly 6510/SID pitch accuracy across all 73 tracks, Engine Core message ordering and Morse decoding, in-thread and AudioWorklet telemetry pooling, Audio Lifecycle gesture unlock and mode replacement, Boot Sequence and Boot Handoff permutations, Workbench View rendering and idle throttling, CSS module architecture and repository integrity rules. See [Run the test suite](https://github.com/charlesroper/C64_music/blob/main/README.md#run-the-test-suite) for the per-file inventory.
-
-Headless WebKit and Chromium 153 under PRoot verify the real browser `AudioWorklet`, help popover and responsive layout gates, while a manual listen on a real mobile browser provides the final audio check. These checks show that the player behaves consistently. They do not prove it is identical to a real Commodore 64.
-
----
-
-## 8. Development log
-
-The chronological commit-by-commit build history now lives in [DEVLOG.md](https://github.com/charlesroper/C64_music/blob/main/DEVLOG.md).
+Because the project was built that way, errors are likely and corrections are welcome. Every commit-linked milestone sits in [DEVLOG.md](https://github.com/charlesroper/C64_music/blob/main/DEVLOG.md), and the full automated test suite, browser verification matrix and release procedures live in [CONTRIBUTING.md](https://github.com/charlesroper/C64_music/blob/main/CONTRIBUTING.md). Headless WebKit and Chromium 153 check the `AudioWorklet`, help popovers and responsive layout; a real phone speaker remains the final audio test. Those checks show the player behaves consistently. They do not prove it is identical to a real Commodore 64.
