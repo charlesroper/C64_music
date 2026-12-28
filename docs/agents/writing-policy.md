@@ -39,7 +39,7 @@ Extend global section routing with these project surfaces:
 
 ## Assumed vs grounded vocabulary
 
-- **Assumed for Tier 1 (safe without explanation):** Commodore 64 (C64), 1980s home computer, video game soundtrack, web browser, speaker, cassette tape, Morse code, waveform/line graph, source code as a general idea.
+- **Assumed for Tier 1 (safe without explanation):** Commodore 64 (C64), 1980s home computer, video game soundtrack, web browser, speaker, cassette tape, morse code, waveform/line graph, source code as a general idea.
 - **Ground on first use or move to `<details>` / Act 2:** MOS 6510/6502, SID chip, hexadecimal and `$`-prefixed addresses (`$0400`, `$D020`, `$D400`, `$D418`), raster interrupt, `50Hz` PAL / `200Hz` loop timing, digi-drums, zero page, `ORG` and cross-assembler, WebAssembly, `AudioWorklet`, `MCREFR`, `MWK`.
 
 ## Public-versus-internal glossary split

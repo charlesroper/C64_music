@@ -85,7 +85,7 @@ On Ocean's `ADD` shorthand:
 
 > "Packages a CLC with an ADC to save you some typing"
 
-On filling empty memory with `$DD` using `DFS`:
+On filling unused memory with the placeholder byte 221 (`$DD` in hexadecimal) using the `DFS` reserve-space directive:
 
 > "a common random/magic number I used which would not crop up as a result of code running... so I could assume it was untouched RAM"
 
@@ -183,7 +183,7 @@ STARTMC        LDA #$A0:STA $D406
 
 ![Rambo loader monitor showing the decoded team credits BILL BARNA, DAVID COLLIER, MARTIN GALWAY, TONY POMFRET and STEVE WAHID above a green status banner reading SECRET MORSE TRANSMITTER ACTIVE (STARTMC / $D400-$D401) and CHAR 22/54: 'M'.](assets/screenshots/rambo-morse-banner.png)
 
-*The Morse banner decodes Galway's hidden team roll call letter by letter as `MCREFR` toggles voice 1 on and off.*
+*The morse banner decodes Galway's hidden team roll call letter by letter as `MCREFR` toggles voice 1 on and off.*
 
 <details>
 <summary>Inspect the `MCREFR` state machine and carrier frequencies</summary>
@@ -257,7 +257,7 @@ The **Boot Sequence** (`src/boot_sequence.js`) stays visible from first paint us
 > **Audio latency trade-off:** **Playback Mode** (the default, stored in `localStorage` under `galway2664.audioMode.v1`) waits about 192ms on Chromium for glitch-free audio. Opt-in **Interactive Mode** (or `?latency=interactive` for a single load) drops delay to about 16ms but can crackle under load. Firefox ignores `latencyHint` and defaults to about 11ms; setting `media.cubeb_latency_mtg_frames=4096` in Beta or Nightly `about:config` switches Android to its deep-buffer path (~190ms). Read the full [audio delay guide](https://github.com/charlesroper/C64_music/blob/main/docs/audio-latency.md) or [Firefox latencyHint research](https://github.com/charlesroper/C64_music/blob/main/docs/research/firefox-audiocontext-latencyhint.md).
 
 > [!IMPORTANT]
-> **Source viewer responsiveness:** scrolling follows the active line with `requestAnimationFrame` easing (90ms up to 120px, 130ms for 121px to 500px, and pre-positioning plus a 70ms ease across the final 40 pixels for larger jumps). Touch or mouse scrolling cancels transitions immediately.
+> **Source viewer responsiveness:** scrolling follows the active line with `requestAnimationFrame` easing (90ms up to 120px, 130ms for 121px to 500px and pre-positioning plus a 70ms ease across the final 40 pixels for larger jumps). Touch or mouse scrolling cancels transitions immediately.
 
 ---
 

@@ -8,7 +8,7 @@ Play, watch and edit Martin Galway's original 1985-87 Commodore 64 game music in
 
 **[Open the live web player](https://charlesroper.github.io/C64_music/)** | [The music](#the-music) | [Explore the workbench](#explore-the-workbench) | [Controls](#workbench-controls) | [Run locally](#run-the-player-locally) | [Read THE STORY](NARRATIVE.md)
 
-Galway 2664 compiles Martin Galway's original Ocean Software music code live in the browser and runs it on a simulated Commodore 64 (C64). Listen to all 73 tracks and sound effects with no downloads or setup, watch the sound chip work in real time, and edit the code while the music plays.
+Galway 2664 compiles Martin Galway's original Ocean Software music code live in the browser and runs it on a simulated Commodore 64 (C64). Listen to all 73 tracks and sound effects with no downloads or setup, watch the sound chip work in real time and edit the code while the music plays.
 
 ## The music
 
@@ -39,7 +39,7 @@ Every panel in Galway 2664 shows a different angle on the running 1980s music pr
 
 ### See inside the C64 monitor
 
-When Galway wrote these sound drivers, he displayed live debugging numbers directly on the C64 text screen (`$0400`). The **C64 Monitor** renders those characters with authentic C64 letter shapes, and the **HUD row guide** overlays plain-English labels for each row while `$D020` border stripes measure how much processor time the music uses.
+When Galway wrote these sound drivers, he displayed live debugging numbers directly in the C64 text screen memory. The **C64 Monitor** renders those characters with authentic C64 letter shapes, and the **HUD row guide** overlays plain-English labels for each row while flashing border stripes measure how much processor time the music uses.
 
 ![Close-up of the black C64 text monitor filled with grey characters, horizontal white timing stripes along the outer border and blue guide tags marking rows 0, 1, 3, 6, 9, 12, 15, 17, 19, 21 and 24.](assets/screenshots/c64-monitor-hud-guide.png)
 
