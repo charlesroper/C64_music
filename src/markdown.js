@@ -34,6 +34,14 @@ function sanitizeUrl(raw) {
   return trimmed;
 }
 
+function renderSafeImg(token, className) {
+  const safeSrc = sanitizeUrl(token.href);
+  if (safeSrc === null) return null;
+  const classAttr = className ? ` class="${escapeHtml(className)}"` : "";
+  const titleAttr = token.title ? ` title="${escapeHtml(token.title)}"` : "";
+  return `<img${classAttr} src="${escapeHtml(safeSrc)}" alt="${escapeHtml(token.text || "")}"${titleAttr}>`;
+}
+
 function slugifyHeading(text, seen) {
   const base =
     String(text || "")
@@ -127,10 +135,7 @@ function createMarkedInstance(seenSlugs) {
     },
 
     image(token) {
-      const safeSrc = sanitizeUrl(token.href);
-      if (safeSrc === null) return escapeHtml(token.text || "");
-      const titleAttr = token.title ? ` title="${escapeHtml(token.title)}"` : "";
-      return `<img src="${escapeHtml(safeSrc)}" alt="${escapeHtml(token.text || "")}"${titleAttr}>`;
+      return renderSafeImg(token) ?? escapeHtml(token.text || "");
     },
 
     table(token) {
@@ -167,16 +172,14 @@ function createMarkedInstance(seenSlugs) {
     name: "figure",
     level: "block",
     renderer(token) {
-      const img = token.image;
-      const safeSrc = sanitizeUrl(img.href);
-      if (safeSrc === null) {
-        return `<p>${escapeHtml(img.text || "")}</p>\n`;
+      const imgHtml = renderSafeImg(token.image, "narrativeFigure-image");
+      if (imgHtml === null) {
+        return `<p>${escapeHtml(token.image.text || "")}</p>\n`;
       }
-      const titleAttr = img.title ? ` title="${escapeHtml(img.title)}"` : "";
       const captionHtml = token.captionTokens
         ? `<figcaption class="narrativeFigure-caption">${this.parser.parseInline(token.captionTokens)}</figcaption>\n`
         : "";
-      return `<figure class="narrativeFigure">\n<img class="narrativeFigure-image" src="${escapeHtml(safeSrc)}" alt="${escapeHtml(img.text || "")}"${titleAttr}>\n${captionHtml}</figure>\n`;
+      return `<figure class="narrativeFigure">\n${imgHtml}\n${captionHtml}</figure>\n`;
     },
   };
 

@@ -398,11 +398,13 @@ function findMarkdownImageViolations(documentName, text, rootDir = ROOT) {
   return { count: matches.length, violations };
 }
 
-test("README Markdown images resolve to existing files with non-empty alt text", () => {
-  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
-  const { count, violations } = findMarkdownImageViolations("README.md", readme);
-  assert.ok(count > 0, "README.md must embed at least one local screenshot");
-  assert.deepEqual(violations, [], violations.join("\n"));
+test("README and NARRATIVE Markdown images resolve to existing files with non-empty alt text", () => {
+  for (const docName of ["README.md", "NARRATIVE.md"]) {
+    const content = fs.readFileSync(path.join(ROOT, docName), "utf8");
+    const { count, violations } = findMarkdownImageViolations(docName, content);
+    assert.ok(count > 0, `${docName} must embed at least one local screenshot`);
+    assert.deepEqual(violations, [], violations.join("\n"));
+  }
 
   const negative = findMarkdownImageViolations(
     "README.md",
@@ -1069,7 +1071,7 @@ const THEME_SLIDER_PSEUDO_PATTERN =
 const THEME_SCROLLBAR_PATTERN =
   /^\.winampTheme ::-webkit-scrollbar(?:-(?:track|thumb(?::hover)?))?$/;
 const THEME_LEAF_SELECTOR_PATTERN =
-  /^\.winampTheme \.(?:archNotes|gameMetaCard|narrativeProse) (?:h[1-6]|p|strong|em|blockquote|pre(?: code)?|code)$/;
+  /^\.winampTheme \.(?:archNotes|gameMetaCard|narrativeProse) (?:h[1-6]|p|strong|em|blockquote|pre(?: code)?|code|table|th|td|details|summary)$/;
 const THEME_SCOPED_SELECTORS = [
   THEME_SCOPED_CLASS_PATTERN,
   THEME_SCOPED_PSEUDO_PATTERN,
