@@ -1134,3 +1134,24 @@ test("worklet processor transfers telemetry buffers and recycles them", async ()
   const next = port.messages.filter((message) => message.type === "telemetry").at(-1);
   assert.equal(next.buffer, recycled, "Expected the worklet to reuse the recycled buffer");
 });
+
+test("worklet processor outputs silence while audio interruption is active", async () => {
+  const port = createPort();
+  const processor = createProcessor(port);
+  await waitForMessage(port, "ready");
+
+  loadWizball(port);
+  const left = new Float32Array(128);
+  const right = new Float32Array(128);
+  let peakBefore = 0;
+  for (let block = 0; block < 20; block++) {
+    processor.process([], [[left, right]]);
+    peakBefore = Math.max(peakBefore, peakOf(left), peakOf(right));
+  }
+  assert.ok(peakBefore > 0.01, "Expected audible signal before interruption");
+
+  port.onmessage({ data: { type: "audio-interruption", active: true } });
+  processor.process([], [[left, right]]);
+  assert.equal(peakOf(left), 0, "Left channel must be silent during interruption");
+  assert.equal(peakOf(right), 0, "Right channel must be silent during interruption");
+});

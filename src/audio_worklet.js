@@ -173,6 +173,11 @@ export function createC64ProcessorClass(BaseProcessor) {
     applyGain(left, right) {
       if (this.gain === this.targetGain) {
         if (this.gain === 1) return;
+        if (this.gain === 0) {
+          left.fill(0);
+          right.fill(0);
+          return;
+        }
       }
 
       let gain = this.gain;
