@@ -11,7 +11,7 @@ import { computeNextVersion, updateHtmlVersion } from "../scripts/bump_version.m
 import {
   deploy,
   verifyCleanTree,
-  verifyNarrativeCommitLinks,
+  verifyDevlogCommitLinks,
   verifyRemote,
 } from "../scripts/deploy.mjs";
 import { installHooks, isVersionOnlyDiff } from "../scripts/install_hooks.mjs";
@@ -112,11 +112,11 @@ test("deploy preflight aborts when fork remote is missing", () => {
 
 test("deploy preflight executes preflight, lint, test, push, and reports pushed SHA", () => {
   using tmp = fs.mkdtempDisposableSync(path.join(os.tmpdir(), "galway-deploy-ok-"));
-  const narrativePath = path.join(tmp.path, "NARRATIVE.md");
+  const devlogPath = path.join(tmp.path, "DEVLOG.md");
   fs.writeFileSync(
-    narrativePath,
+    devlogPath,
     [
-      "## 8. Development blog",
+      "# Galway 2664 development log",
       "",
       "### 16 November 2026: example change",
       "",
@@ -139,7 +139,7 @@ test("deploy preflight executes preflight, lint, test, push, and reports pushed 
     remote: "fork",
     branch: "main",
     log: (msg) => logs.push(msg),
-    narrativePath,
+    devlogPath,
   });
 
   assert.equal(result.commit, "58f4f4f");
@@ -164,18 +164,18 @@ test("deploy preflight executes preflight, lint, test, push, and reports pushed 
     return "";
   };
   assert.throws(
-    () => deploy({ exec: failingExec, log: () => {}, narrativePath }),
+    () => deploy({ exec: failingExec, log: () => {}, devlogPath }),
     /Connection refused/,
   );
 });
 
-test("deploy preflight aborts when latest NARRATIVE.md Section 8 entry lacks a commit link", () => {
-  using tmp = fs.mkdtempDisposableSync(path.join(os.tmpdir(), "galway-deploy-narrative-"));
-  const narrativePath = path.join(tmp.path, "NARRATIVE.md");
+test("deploy preflight aborts when latest DEVLOG.md entry lacks a commit link", () => {
+  using tmp = fs.mkdtempDisposableSync(path.join(os.tmpdir(), "galway-deploy-devlog-"));
+  const devlogPath = path.join(tmp.path, "DEVLOG.md");
   fs.writeFileSync(
-    narrativePath,
+    devlogPath,
     [
-      "## 8. Development blog",
+      "# Galway 2664 development log",
       "",
       "### 16 November 2026: example change",
       "",
@@ -184,30 +184,30 @@ test("deploy preflight aborts when latest NARRATIVE.md Section 8 entry lacks a c
   );
 
   assert.throws(
-    () => verifyNarrativeCommitLinks(narrativePath),
-    /Latest NARRATIVE\.md Section 8 entry has no commit link/,
+    () => verifyDevlogCommitLinks(devlogPath),
+    /Latest DEVLOG\.md entry has no commit link/,
   );
   assert.throws(
     () =>
       deploy({
         exec: (cmd) => (cmd === "git status --porcelain" ? "" : "git@example.com:repo.git\n"),
         log: () => {},
-        narrativePath,
+        devlogPath,
       }),
-    /Latest NARRATIVE\.md Section 8 entry has no commit link/,
+    /Latest DEVLOG\.md entry has no commit link/,
   );
 
   fs.writeFileSync(
-    narrativePath,
+    devlogPath,
     [
-      "## 8. Development blog",
+      "# Galway 2664 development log",
       "",
       "### 16 November 2026: example change",
       "",
       "Commit [2e91223](https://github.com/charlesroper/C64_music/commit/2e91223) carries the change.",
     ].join("\n"),
   );
-  assert.doesNotThrow(() => verifyNarrativeCommitLinks(narrativePath));
+  assert.doesNotThrow(() => verifyDevlogCommitLinks(devlogPath));
 });
 
 test("no em-dash (U+2014) characters exist in repository prose, markdown, or code", () => {
@@ -268,16 +268,18 @@ test("historical Ocean assembly sources and assembler directives remain authenti
   }
 });
 
-test("NARRATIVE.md leaves no commit-hash placeholder", () => {
-  const narrative = fs.readFileSync(path.join(ROOT, "NARRATIVE.md"), "utf8");
-  assert.doesNotMatch(
-    narrative,
-    /\[HASH\]/,
-    "Replace [HASH] with the actual short commit hash before committing NARRATIVE.md",
-  );
+test("NARRATIVE.md and DEVLOG.md leave no commit-hash placeholder", () => {
+  for (const file of ["NARRATIVE.md", "DEVLOG.md"]) {
+    const content = fs.readFileSync(path.join(ROOT, file), "utf8");
+    assert.doesNotMatch(
+      content,
+      /\[HASH\]/,
+      `Replace [HASH] with the actual short commit hash before committing ${file}`,
+    );
+  }
 });
 
-test("README.md documents every automated test file", () => {
+test("CONTRIBUTING.md documents every automated test file", () => {
   const testsDir = path.join(ROOT, "tests");
   const testFiles = fs
     .readdirSync(testsDir)
@@ -285,11 +287,11 @@ test("README.md documents every automated test file", () => {
     .sort();
   assert.ok(testFiles.length > 0, "tests/ must contain at least one test file");
 
-  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  const contributing = fs.readFileSync(path.join(ROOT, "CONTRIBUTING.md"), "utf8");
   for (const file of testFiles) {
     assert.ok(
-      readme.includes(`tests/${file}`),
-      `README.md must document test file "tests/${file}"`,
+      contributing.includes(`tests/${file}`),
+      `CONTRIBUTING.md must document test file "tests/${file}"`,
     );
   }
 });
@@ -297,9 +299,6 @@ test("README.md documents every automated test file", () => {
 test("current documentation avoids retired Workbench View labels", () => {
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
   const narrative = fs.readFileSync(path.join(ROOT, "NARRATIVE.md"), "utf8");
-  const blogStart = narrative.indexOf("## 8. Development blog");
-  assert.ok(blogStart > -1, "NARRATIVE.md must keep the Section 8 heading");
-  const narrativeCurrent = narrative.slice(0, blogStart);
   const retiredLabels = [
     "EDIT .ASM",
     "VIEW LIVE ASM",
@@ -320,7 +319,7 @@ test("current documentation avoids retired Workbench View labels", () => {
 
   for (const [documentName, text] of [
     ["README.md", readme],
-    ["NARRATIVE.md sections 1 to 7", narrativeCurrent],
+    ["NARRATIVE.md", narrative],
   ]) {
     for (const label of retiredLabels) {
       assert.ok(
@@ -401,16 +400,13 @@ function collectRetiredGlossaryTerms() {
 test("current documentation avoids retired domain terms", () => {
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
   const narrative = fs.readFileSync(path.join(ROOT, "NARRATIVE.md"), "utf8");
-  const blogStart = narrative.indexOf("## 8. Development blog");
-  assert.ok(blogStart > -1, "NARRATIVE.md must keep the Section 8 heading");
-  const narrativeCurrent = narrative.slice(0, blogStart);
 
   const retiredTerms = collectRetiredGlossaryTerms();
   assert.ok(retiredTerms.length > 0, "GLOSSARY.md must declare multi-word _Avoid_ terms");
 
   for (const [documentName, text] of [
     ["README.md", readme],
-    ["NARRATIVE.md sections 1 to 7", narrativeCurrent],
+    ["NARRATIVE.md", narrative],
   ]) {
     for (const term of retiredTerms) {
       assert.ok(
@@ -565,8 +561,11 @@ test("hook installer writes an executable pre-commit hook with the safe lint scr
     "node scripts/install_hooks.mjs",
     "package.json must expose npm run hooks:install",
   );
-  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
-  assert.ok(readme.includes("npm run hooks:install"), "README must document the hook install step");
+  const contributing = fs.readFileSync(path.join(ROOT, "CONTRIBUTING.md"), "utf8");
+  assert.ok(
+    contributing.includes("npm run hooks:install"),
+    "CONTRIBUTING.md must document the hook install step",
+  );
 });
 
 test("browser release gates stay out of CI workflow", () => {
@@ -673,13 +672,10 @@ function findBehavioralSourceReadViolations(relPath, text) {
 test("current documentation avoids retired public symbols and behavioural tests avoid reading src/*.js", () => {
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
   const narrative = fs.readFileSync(path.join(ROOT, "NARRATIVE.md"), "utf8");
-  const blogStart = narrative.indexOf("## 8. Development blog");
-  assert.ok(blogStart > -1, "NARRATIVE.md must keep the Section 8 heading");
-  const narrativeCurrent = narrative.slice(0, blogStart);
 
   const docViolations = [
     ...findRetiredSymbolViolations("README.md", readme),
-    ...findRetiredSymbolViolations("NARRATIVE.md sections 1 to 7", narrativeCurrent),
+    ...findRetiredSymbolViolations("NARRATIVE.md", narrative),
   ];
   for (const [dirRel, ext] of [
     ["docs/agents", ".md"],

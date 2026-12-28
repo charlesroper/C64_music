@@ -15,8 +15,8 @@ Read this file when the user says "ship it", "deploy" or asks to publish.
 
 1. Run `npm run bump`. Completion: all seven version locations show the new CalVer.
 2. Commit the release. The `pre-commit` hook runs lint and tests, leaving the working tree clean.
-3. Confirm the latest `NARRATIVE.md` Section 8 entry already links its commit SHA(s) (write Section 8 entries after committing the code they describe).
-4. Run `npm run deploy`. It verifies a clean tree, the `fork` remote and the latest Section 8 commit link, runs `npm run check:lint`, `npm test`, `npm run check:help-popovers` and `npm run check:layout`, then pushes `HEAD` to `fork/main`.
+3. Confirm the latest `DEVLOG.md` entry already links its commit SHA(s) (write `DEVLOG.md` entries after committing the code they describe).
+4. Run `npm run deploy`. It verifies a clean tree, the `fork` remote and the latest `DEVLOG.md` commit link, runs `npm run check:lint`, `npm test`, `npm run check:help-popovers` and `npm run check:layout`, then pushes `HEAD` to `fork/main`.
 5. Verify the live build from the Pages workflow run and push the `deploy-v<CalVer>` tag by running `npm run deploy:verify`, or manually:
    - Run `gh run list -R charlesroper/C64_music --limit 5` and find the `pages build and deployment` run for the release commit.
    - Run `gh run view <run-id> -R charlesroper/C64_music --json headSha,status,conclusion,jobs`. Confirm the SHA matches the release commit, the run is completed and successful, and the `deploy` job succeeded.

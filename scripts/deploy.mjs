@@ -23,17 +23,14 @@ export function verifyRemote(remote = "fork", exec = execSync) {
   }
 }
 
-export function verifyNarrativeCommitLinks(narrativePath = path.join(ROOT, "NARRATIVE.md")) {
-  const narrative = fs.readFileSync(narrativePath, "utf8");
-  const blogStart = narrative.indexOf("## 8. Development blog");
-  if (blogStart === -1) return;
-  const blog = narrative.slice(blogStart);
-  const lastEntryIndex = blog.lastIndexOf("\n### ");
+export function verifyDevlogCommitLinks(devlogPath = path.join(ROOT, "DEVLOG.md")) {
+  const devlog = fs.readFileSync(devlogPath, "utf8");
+  const lastEntryIndex = devlog.lastIndexOf("\n### ");
   if (lastEntryIndex === -1) return;
-  const lastEntry = blog.slice(lastEntryIndex);
+  const lastEntry = devlog.slice(lastEntryIndex);
   if (!/https:\/\/github\.com\/charlesroper\/C64_music\/commit\/[0-9a-f]{7,}/i.test(lastEntry)) {
     throw new Error(
-      "Latest NARRATIVE.md Section 8 entry has no commit link. Record the commit hash before deploying.",
+      "Latest DEVLOG.md entry has no commit link. Record the commit hash before deploying.",
     );
   }
 }
@@ -44,7 +41,7 @@ export function deploy(options = {}) {
     remote = "fork",
     branch = "main",
     log = console.log,
-    narrativePath = path.join(ROOT, "NARRATIVE.md"),
+    devlogPath = path.join(ROOT, "DEVLOG.md"),
   } = options;
 
   log("1. Checking working tree state...");
@@ -53,8 +50,8 @@ export function deploy(options = {}) {
   log(`2. Verifying git remote "${remote}" exists...`);
   verifyRemote(remote, exec);
 
-  log("3. Verifying NARRATIVE.md Section 8 commit links...");
-  verifyNarrativeCommitLinks(narrativePath);
+  log("3. Verifying DEVLOG.md commit links...");
+  verifyDevlogCommitLinks(devlogPath);
 
   log("4. Running lint and format check...");
   exec("npm run check:lint", { stdio: "inherit" });
