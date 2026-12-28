@@ -24,7 +24,7 @@ export function createStaticServer(root = ROOT) {
       const url = new URL(request.url || "/", "http://127.0.0.1");
       const relativePath = url.pathname === "/" ? "/index.html" : url.pathname;
       const filePath = path.resolve(root, `.${decodeURIComponent(relativePath)}`);
-      if (!filePath.startsWith(root)) {
+      if (filePath !== root && !filePath.startsWith(root + path.sep)) {
         response.writeHead(403);
         response.end("forbidden");
         return;

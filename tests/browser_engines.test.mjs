@@ -9,6 +9,7 @@ import {
   planBrowserCleanup,
   resolveBrowserEngine,
 } from "../scripts/browser_engines.mjs";
+import { createStaticServer } from "../scripts/browser_harness.mjs";
 
 function makeCache(t) {
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "galway-browsers-"));
@@ -283,4 +284,25 @@ test("browsers CLI rejects unknown flags and stays idle when imported", () => {
   assert.equal(imported.status, 0);
   assert.equal(imported.stdout, "");
   assert.equal(imported.stderr, "");
+});
+
+test("static server rejects requests escaping into a sibling directory sharing the root prefix", async (t) => {
+  const base = makeCache(t);
+  const root = path.join(base, "site");
+  const sibling = path.join(base, "site_private");
+  fs.mkdirSync(root, { recursive: true });
+  fs.mkdirSync(sibling, { recursive: true });
+  fs.writeFileSync(path.join(root, "ok.txt"), "ok");
+  fs.writeFileSync(path.join(sibling, "secret.txt"), "secret");
+
+  const server = createStaticServer(root);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const { port } = server.address();
+
+  const okResp = await fetch(`http://127.0.0.1:${port}/ok.txt`);
+  assert.equal(okResp.status, 200);
+
+  const traversalResp = await fetch(`http://127.0.0.1:${port}/%2e%2e%2fsite_private/secret.txt`);
+  assert.equal(traversalResp.status, 403);
 });
