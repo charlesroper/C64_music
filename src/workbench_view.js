@@ -43,6 +43,10 @@ export function createDomRegistry(doc, customElements) {
         if (customEl) return customEl;
       }
       let el = cache.get(id);
+      if (el?.isConnected === false) {
+        cache.delete(id);
+        el = undefined;
+      }
       if (!el && doc) {
         el = doc.getElementById(id);
         if (el) cache.set(id, el);

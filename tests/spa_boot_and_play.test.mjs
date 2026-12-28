@@ -16,7 +16,11 @@ import {
   TELEMETRY_SCOPE_SAMPLES,
   TELEMETRY_SID_BYTES,
 } from "../src/telemetry_buffer.js";
-import { createWorkbenchView, WINAMP_THEME_STORAGE_KEY } from "../src/workbench_view.js";
+import {
+  createDomRegistry,
+  createWorkbenchView,
+  WINAMP_THEME_STORAGE_KEY,
+} from "../src/workbench_view.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -3739,4 +3743,21 @@ test("paused player.selectTrack syncs session and HUD Row Guide without view.ren
     view.destroy();
     harness.restoreGlobals();
   }
+});
+
+test("createDomRegistry re-queries doc when a cached element is detached", () => {
+  const first = { id: "asm-L1", isConnected: true };
+  const second = { id: "asm-L1", isConnected: true };
+  let active = first;
+  const doc = {
+    getElementById(id) {
+      return id === "asm-L1" ? active : null;
+    },
+  };
+  const registry = createDomRegistry(doc);
+
+  assert.equal(registry.get("asm-L1"), first);
+  first.isConnected = false;
+  active = second;
+  assert.equal(registry.get("asm-L1"), second);
 });
