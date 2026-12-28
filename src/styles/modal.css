@@ -81,6 +81,7 @@
   .narrativeProse {
     padding: var(--space-6);
     overflow-y: auto;
+    overflow-wrap: break-word;
     user-select: text;
     line-height: 1.65;
     color: #d6e2f6;
@@ -173,6 +174,132 @@
     border: 0;
     border-top: 1px solid var(--border-subtle);
     margin: 22px 0;
+  }
+
+  .narrativeProse a {
+    color: var(--accent-cyan);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .narrativeProse a:hover {
+    color: var(--text-bright);
+  }
+
+  .narrativeProse del {
+    color: var(--text-muted);
+  }
+
+  .narrativeProse img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Contain wide tables in a horizontal scroll box inside the modal. */
+  .narrativeProse-tableWrap {
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 14px 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  .narrativeProse table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-md);
+    background: var(--bg-card);
+  }
+
+  .narrativeProse th,
+  .narrativeProse td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .narrativeProse th {
+    font-family: var(--font-mono);
+    color: var(--accent-cyan);
+    background: var(--bg-popover);
+    white-space: nowrap;
+  }
+
+  /* Style native disclosure blocks with shared theme tokens. */
+  .narrativeProse details {
+    margin: 14px 0;
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  .narrativeProse summary {
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--accent-cyan);
+  }
+
+  .narrativeFigure {
+    margin: var(--space-4) 0;
+  }
+
+  .narrativeFigure-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  .narrativeFigure-caption {
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+    font-style: italic;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .narrativeAlert {
+    --narrativeAlert-accent: var(--accent-cyan);
+    margin: 14px 0;
+    padding: var(--space-2) 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--narrativeAlert-accent);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+
+  .narrativeAlert--note {
+    --narrativeAlert-accent: var(--accent-cyan);
+  }
+
+  .narrativeAlert--tip {
+    --narrativeAlert-accent: var(--accent-green);
+  }
+
+  .narrativeAlert--important {
+    --narrativeAlert-accent: var(--accent-magenta);
+  }
+
+  .narrativeAlert--warning {
+    --narrativeAlert-accent: var(--accent-yellow);
+  }
+
+  .narrativeAlert--caution {
+    --narrativeAlert-accent: var(--border-danger);
+  }
+
+  .narrativeAlert-title {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--narrativeAlert-accent);
+    margin-bottom: var(--space-1);
   }
 
   .modal-columns {

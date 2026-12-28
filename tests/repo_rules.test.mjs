@@ -1019,7 +1019,7 @@ const SINGLE_CLASS_SELECTOR_PATTERN =
 const MOBILE_TAB_BYPASS_PATTERN =
   /^\.workbenchShell-grid\[data-mobile-view="[a-z]+"\] \.[a-z][a-zA-Z0-9-]*$/;
 const LEAF_PROSE_SELECTOR_PATTERN =
-  /^\.(?:archNotes|narrativeProse|gameMetaCard) (?:h[1-6]|p|strong|em|blockquote|ul|ol|li|pre(?: code)?|code|hr)$/;
+  /^\.(?:archNotes|narrativeProse|gameMetaCard) (?:h[1-6]|p|strong|em|blockquote|ul|ol|li|pre(?: code)?|code|hr|a|del|img|table|th|td|details|summary)(?::hover)?$/;
 const THEME_SCOPED_CLASS_PATTERN =
   /^\.winampTheme \.[a-z][a-zA-Z0-9]*(?:-[a-z][a-zA-Z0-9]*)?(?:-is[A-Z][a-zA-Z0-9]*)?(?:--[a-z][a-zA-Z0-9]*)?(?::(?:hover|active|focus|focus-visible))?$/;
 const THEME_SCOPED_PSEUDO_PATTERN =
