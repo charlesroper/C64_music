@@ -378,6 +378,44 @@ test("README names the shipped workbench controls", () => {
   }
 });
 
+function findMarkdownImageViolations(documentName, text, rootDir = ROOT) {
+  const violations = [];
+  const matches = Array.from(text.matchAll(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g));
+  for (const match of matches) {
+    const alt = match[1].trim();
+    const target = match[2].trim();
+    if (!alt) {
+      violations.push(`${documentName} image "${target}" must have non-empty alt text`);
+    }
+    if (!/^https?:\/\//i.test(target)) {
+      const cleanPath = target.split("#")[0];
+      const resolved = path.resolve(rootDir, cleanPath);
+      if (!fs.existsSync(resolved)) {
+        violations.push(`${documentName} image "${target}" does not exist on disk`);
+      }
+    }
+  }
+  return { count: matches.length, violations };
+}
+
+test("README Markdown images resolve to existing files with non-empty alt text", () => {
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  const { count, violations } = findMarkdownImageViolations("README.md", readme);
+  assert.ok(count > 0, "README.md must embed at least one local screenshot");
+  assert.deepEqual(violations, [], violations.join("\n"));
+
+  const negative = findMarkdownImageViolations(
+    "README.md",
+    "![](assets/screenshots/missing.png)\n![   ](assets/screenshots/workbench-wizball-hero.png)",
+  );
+  assert.equal(negative.count, 2);
+  assert.equal(
+    negative.violations.length,
+    3,
+    "Image guardrail must report empty alt text and missing files",
+  );
+});
+
 function collectRetiredGlossaryTerms() {
   const glossary = fs.readFileSync(path.join(ROOT, "GLOSSARY.md"), "utf8");
   // Exclude canonical terms listed under another term's _Avoid_ and prose-ambiguous phrases.
