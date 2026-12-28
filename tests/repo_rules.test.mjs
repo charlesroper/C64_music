@@ -1101,7 +1101,9 @@ const MODULE_STRUCTURAL_SELECTORS = new Map([
   ],
   [
     "top-bar.css",
-    [/^(?:\.topBar-logo-isSparkling )?\.topBar-logoSvg path(?::nth-of-type\(\d+\))?$/],
+    [
+      /^(?:\.topBar-logo-isSparkling )?(?:\.topBar-logoSvg path(?::nth-of-type\(\d+\))?|\.topBar-logoStripe--[a-z]+)$/,
+    ],
   ],
   ["workbench-shell.css", [/^::-webkit-scrollbar(?:-(?:track|thumb(?::hover)?))?$/]],
 ]);

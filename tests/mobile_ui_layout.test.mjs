@@ -1164,7 +1164,7 @@ test("workbench shell, top bar, and hardware controls modules extract with co-lo
   assert.equal(computeStyleForExactSelectors(rules, [".topBar-menuItem"], mobile).width, "100%");
   assert.equal(
     computeStyleForExactSelectors(rules, [".topBar"], desktop)["grid-template-columns"],
-    "minmax(0, 1fr) auto",
+    "34px minmax(0, 1fr) 34px",
   );
   assert.equal(
     computeStyleForExactSelectors(rules, [".transportBar"], desktop)["grid-column"],

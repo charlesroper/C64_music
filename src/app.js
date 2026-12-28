@@ -143,6 +143,7 @@ export async function bootWorkbench(options = {}) {
     player,
     window: win,
     getFrameDiagnostics: view.getFrameDiagnostics,
+    onClose: () => doc.getElementById("btn-stats-nerds")?.classList.remove("button-isToggled"),
   });
   view.setDiagnostics(diagnostics);
 

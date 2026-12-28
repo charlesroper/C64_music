@@ -1501,7 +1501,7 @@ test("Stats help mode expands descriptions and closes back to compact", () => {
     assert.equal(button.classList.contains("statsPanel-helpToggle-isExpanded"), true);
     assert.equal(button.getAttribute("aria-label"), "Close stats explanation");
     assert.equal(button.getAttribute("aria-expanded"), "true");
-    assert.match(button.innerHTML, /#icon-close/);
+    assert.match(button.innerHTML, /#icon-help/);
 
     overlay.element.scrollTop = 480;
     button.click();

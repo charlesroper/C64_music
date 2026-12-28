@@ -192,6 +192,13 @@
     color: var(--text-main);
   }
 
+  /* Cap metadata height on shorter desktop screens so all six source files stay visible. */
+  @media (max-height: 820px) and (min-width: 821px) {
+    .gameMetaCard {
+      max-height: 120px;
+    }
+  }
+
   @media (max-width: 820px) {
     .sourceFiles {
       display: grid;

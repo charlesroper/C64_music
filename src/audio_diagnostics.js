@@ -323,6 +323,9 @@ function createDiagnosticsLayout(doc) {
   title.textContent = "Stats for nerds";
   header.appendChild(title);
 
+  const actions = doc.createElement("div");
+  actions.classList.add("statsPanel-actions");
+
   const helpButton = doc.createElement("button");
   helpButton.classList.add("statsPanel-helpToggle", "iconButton");
   helpButton.type = "button";
@@ -330,7 +333,17 @@ function createDiagnosticsLayout(doc) {
     '<svg class="icon statsPanel-helpIcon" aria-hidden="true" focusable="false"><use href="#icon-help"></use></svg>';
   helpButton.setAttribute("aria-label", "Explain stats");
   helpButton.setAttribute("aria-expanded", "false");
-  header.appendChild(helpButton);
+  actions.appendChild(helpButton);
+
+  const closeButton = doc.createElement("button");
+  closeButton.classList.add("statsPanel-helpToggle", "iconButton");
+  closeButton.type = "button";
+  closeButton.innerHTML =
+    '<svg class="icon statsPanel-helpIcon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg>';
+  closeButton.setAttribute("aria-label", "Close stats for nerds");
+  actions.appendChild(closeButton);
+
+  header.appendChild(actions);
 
   element.appendChild(header);
 
@@ -420,7 +433,7 @@ function createDiagnosticsLayout(doc) {
     body.appendChild(groupEl);
   }
 
-  return { element, header, body, valueNodes, helpButton };
+  return { element, header, body, valueNodes, helpButton, closeButton };
 }
 
 export function createAudioDiagnosticsOverlay({
@@ -428,13 +441,15 @@ export function createAudioDiagnosticsOverlay({
   player,
   window: win,
   getFrameDiagnostics = null,
+  onClose = null,
 }) {
   if (!doc || !player) return null;
   const params = new URLSearchParams(win?.location?.search || "");
   let visible = params.get("audioDebug") === "1";
   let helpOpen = false;
 
-  const { element, header, body, valueNodes, helpButton } = createDiagnosticsLayout(doc);
+  const { element, header, body, valueNodes, helpButton, closeButton } =
+    createDiagnosticsLayout(doc);
   element.classList.toggle("hidden", !visible);
   doc.body.appendChild(element);
 
@@ -447,14 +462,12 @@ export function createAudioDiagnosticsOverlay({
     body.classList.toggle("statsPanel-body-isHelp", helpOpen);
     helpButton.classList.toggle("statsPanel-helpToggle-isExpanded", helpOpen);
     if (helpOpen) element.scrollTop = 0;
-    helpButton.innerHTML = helpOpen
-      ? '<svg class="icon statsPanel-helpIcon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg>'
-      : '<svg class="icon statsPanel-helpIcon" aria-hidden="true" focusable="false"><use href="#icon-help"></use></svg>';
     helpButton.setAttribute("aria-label", helpOpen ? "Close stats explanation" : "Explain stats");
     helpButton.setAttribute("aria-expanded", String(helpOpen));
   }
 
   helpButton.addEventListener("click", () => setHelp(!helpOpen));
+  closeButton.addEventListener("click", () => hide());
 
   let timer = null;
 
@@ -517,6 +530,7 @@ export function createAudioDiagnosticsOverlay({
     visible = false;
     element.classList.add("hidden");
     stopTimer();
+    onClose?.();
     return false;
   }
 

@@ -708,6 +708,16 @@ export function createWorkbenchView({
       cleanups.push(() => latencyHelp.destroy());
     }
 
+    const digiHelp = createHelpPopover({
+      document: doc,
+      trigger: getEl("digi-boost-help-trigger"),
+      panel: getEl("digi-boost-help-panel"),
+      closeButton: getEl("digi-boost-help-close"),
+    });
+    if (digiHelp) {
+      cleanups.push(() => digiHelp.destroy());
+    }
+
     const topBarMenu = createHelpPopover({
       document: doc,
       trigger: getEl("btn-topbar-menu"),

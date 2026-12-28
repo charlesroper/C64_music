@@ -12,7 +12,7 @@
       }
     })();
     </script>
-    <title>Galway 2664 // Ocean 6502-SID Workbench (1985-87) v2026.12.28</title>
+    <title>Galway 2664 // Ocean 6502-SID Workbench (1985-87) v2026.12.28.1</title>
     <meta
       name="description"
       content="Play Galway's 73 C64 tracks in your browser: original 6502 sources, reassembled live on a WebAssembly 6510/SID emulator."
@@ -49,24 +49,24 @@
       name="twitter:image:alt"
       content="Galway 2664 workbench: C64 boot screen, assembly source, oscilloscopes, track list and Winamp edition."
     >
-    <link rel="stylesheet" href="./src/styles/foundation.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/buttons.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/workbench-shell.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/top-bar.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/hardware-controls.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/help-popover.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/modal.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/boot-sequence.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/source-panel.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/c64-monitor.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/oscilloscopes-panel.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/source-viewer.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/sid-register-strip.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/stats-for-nerds.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/winamp-theme.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/winamp-panels-theme.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/winamp-modal-theme.css?v=2026.12.28">
-    <link rel="stylesheet" href="./src/styles/winamp-fonts.css?v=2026.12.28">
+    <link rel="stylesheet" href="./src/styles/foundation.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/buttons.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/workbench-shell.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/top-bar.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/hardware-controls.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/help-popover.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/modal.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/boot-sequence.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/source-panel.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/c64-monitor.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/oscilloscopes-panel.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/source-viewer.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/sid-register-strip.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/stats-for-nerds.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/winamp-theme.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/winamp-panels-theme.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/winamp-modal-theme.css?v=2026.12.28.1">
+    <link rel="stylesheet" href="./src/styles/winamp-fonts.css?v=2026.12.28.1">
   </head>
   <body data-boot-state="booting">
     <svg class="iconSprite" aria-hidden="true" focusable="false">
@@ -121,65 +121,100 @@
                 title="Galway 2664 (click for retro C64 sparkle)"
               >
                 <svg
-                  class="topBar-logoSvg"
-                  viewBox="0 0 85 10"
-                  fill="none"
                   xmlns="http://www.w3.org/2000/svg"
-                  role="img"
+                  fill="none"
                   aria-label="Galway 2664"
-                  shape-rendering="crispEdges"
+                  class="topBar-logoSvg"
+                  role="img"
+                  viewBox="0 0 315 32"
                 >
                   <title>Galway 2664</title>
+                  <g aria-hidden="true" class="topBar-logoStripes">
+                    <path
+                      fill="#e03c31"
+                      d="M0 6h28v2.8H0z"
+                      class="topBar-logoStripe topBar-logoStripe--red"
+                    />
+                    <path
+                      fill="#ff8e3c"
+                      d="M0 10.3h28v2.8H0z"
+                      class="topBar-logoStripe topBar-logoStripe--orange"
+                    />
+                    <path
+                      fill="#fa0"
+                      d="M0 14.6h28v2.8H0z"
+                      class="topBar-logoStripe topBar-logoStripe--yellow"
+                    />
+                    <path
+                      fill="#45f08b"
+                      d="M0 18.9h28v2.8H0z"
+                      class="topBar-logoStripe topBar-logoStripe--green"
+                    />
+                    <path
+                      fill="#38e2ff"
+                      d="M0 23.2h28V26H0z"
+                      class="topBar-logoStripe topBar-logoStripe--cyan"
+                    />
+                  </g>
+                  <g fill="#fff" class="topBar-logoWord">
+                    <path
+                      d="M44.5 6h14Q64 6 64 11.5v.3h-5v.2q0-2-2-2H46q-2 0-2 2v8q0 2 2 2h11q2 0 2-2v-1.8h-7.8v-3.6H64v5.9q0 5.5-5.5 5.5h-14Q39 26 39 20.5v-9Q39 6 44.5 6"
+                      class="topBar-logoGlyph topBar-logoGlyph--word"
+                      data-char="G"
+                    />
+                    <path
+                      fill-rule="evenodd"
+                      d="M75.2 6h6.6L91 26h-5.6l-1.6-4.2H73.2L71.6 26H66Zm3.3 4.6L74.7 18h7.6Z"
+                      class="topBar-logoGlyph topBar-logoGlyph--word"
+                      data-char="A"
+                    />
+                    <path
+                      d="M93.4 6h5.2v15.8h15.3V26H93.4Z"
+                      class="topBar-logoGlyph topBar-logoGlyph--word"
+                      data-char="L"
+                    />
+                    <path
+                      d="M113.3 6h5.4l4 14.8 5-14.8h5.2l5 14.8 4-14.8h5.4l-6.4 20h-5.8l-4.8-12.8-4.8 12.8h-5.8Z"
+                      class="topBar-logoGlyph topBar-logoGlyph--word"
+                      data-char="W"
+                    />
+                    <path
+                      fill-rule="evenodd"
+                      d="M156.9 6h6.6l9.2 20h-5.6l-1.6-4.2h-10.6l-1.6 4.2h-5.6Zm3.3 4.6-3.8 7.4h7.6Z"
+                      class="topBar-logoGlyph topBar-logoGlyph--word"
+                      data-char="A"
+                    />
+                    <path
+                      d="M170.7 6h6l6 8.8 6-8.8h6l-9.4 12.8V26h-5.2v-7.2Z"
+                      class="topBar-logoGlyph topBar-logoGlyph--word"
+                      data-char="Y"
+                    />
+                  </g>
                   <path
-                    fill="#FFFFFF"
-                    data-char="G"
-                    d="M3,1h4v1h-4z M2,2h2v1h-2z M6,2h2v1h-2z M2,3h2v1h-2z M2,4h2v1h-2z M5,4h3v1h-3z M2,5h2v1h-2z M6,5h2v1h-2z M2,6h2v1h-2z M6,6h2v1h-2z M3,7h4v1h-4z"
+                    fill="#38e2ff"
+                    d="M204.7 1.5h1.8v29h-1.8z"
+                    aria-hidden="true"
+                    class="topBar-logoDivider"
                   />
-                  <path
-                    fill="#FFFFFF"
-                    data-char="A"
-                    d="M12,1h2v1h-2z M11,2h4v1h-4z M10,3h2v1h-2z M14,3h2v1h-2z M10,4h6v1h-6z M10,5h2v1h-2z M14,5h2v1h-2z M10,6h2v1h-2z M14,6h2v1h-2z M10,7h2v1h-2z M14,7h2v1h-2z"
-                  />
-                  <path
-                    fill="#FFFFFF"
-                    data-char="L"
-                    d="M18,1h2v1h-2z M18,2h2v1h-2z M18,3h2v1h-2z M18,4h2v1h-2z M18,5h2v1h-2z M18,6h2v1h-2z M18,7h6v1h-6z"
-                  />
-                  <path
-                    fill="#FFFFFF"
-                    data-char="W"
-                    d="M26,1h2v1h-2z M31,1h2v1h-2z M26,2h2v1h-2z M31,2h2v1h-2z M26,3h2v1h-2z M31,3h2v1h-2z M26,4h2v1h-2z M29,4h1v1h-1z M31,4h2v1h-2z M26,5h7v1h-7z M26,6h3v1h-3z M30,6h3v1h-3z M26,7h2v1h-2z M31,7h2v1h-2z"
-                  />
-                  <path
-                    fill="#FFFFFF"
-                    data-char="A"
-                    d="M36,1h2v1h-2z M35,2h4v1h-4z M34,3h2v1h-2z M38,3h2v1h-2z M34,4h6v1h-6z M34,5h2v1h-2z M38,5h2v1h-2z M34,6h2v1h-2z M38,6h2v1h-2z M34,7h2v1h-2z M38,7h2v1h-2z"
-                  />
-                  <path
-                    fill="#FFFFFF"
-                    data-char="Y"
-                    d="M42,1h2v1h-2z M46,1h2v1h-2z M42,2h2v1h-2z M46,2h2v1h-2z M42,3h2v1h-2z M46,3h2v1h-2z M43,4h4v1h-4z M44,5h2v1h-2z M44,6h2v1h-2z M44,7h2v1h-2z"
-                  />
-                  <path
-                    fill="#FFFFFF"
-                    data-char="2"
-                    d="M54,1h4v1h-4z M53,2h2v1h-2z M57,2h2v1h-2z M57,3h2v1h-2z M56,4h2v1h-2z M54,5h2v1h-2z M53,6h2v1h-2z M53,7h6v1h-6z"
-                  />
-                  <path
-                    fill="#FFFFFF"
-                    data-char="6"
-                    d="M62,1h4v1h-4z M61,2h2v1h-2z M65,2h2v1h-2z M61,3h2v1h-2z M61,4h5v1h-5z M61,5h2v1h-2z M65,5h2v1h-2z M61,6h2v1h-2z M65,6h2v1h-2z M62,7h4v1h-4z"
-                  />
-                  <path
-                    fill="#FFFFFF"
-                    data-char="6"
-                    d="M70,1h4v1h-4z M69,2h2v1h-2z M73,2h2v1h-2z M69,3h2v1h-2z M69,4h5v1h-5z M69,5h2v1h-2z M73,5h2v1h-2z M69,6h2v1h-2z M73,6h2v1h-2z M70,7h4v1h-4z"
-                  />
-                  <path
-                    fill="#FFFFFF"
-                    data-char="4"
-                    d="M81,1h2v1h-2z M80,2h3v1h-3z M79,3h4v1h-4z M77,4h2v1h-2z M81,4h2v1h-2z M77,5h7v1h-7z M81,6h2v1h-2z M81,7h2v1h-2z"
-                  />
+                  <g fill="#38e2ff" class="topBar-logoModel">
+                    <path
+                      d="M221.5 6H234q5 0 5 5v3.4q0 3.8-5 3.8h-10.9q-1.8 0-1.8 1.8v2.2H239V26h-22.5v-7.8q0-3.8 5-3.8h10.9q1.8 0 1.8-1.8v-1q0-1.8-1.8-1.8h-9.3q-1.8 0-1.8 1.8v1h-4.8V11q0-5 5-5"
+                      class="topBar-logoGlyph topBar-logoGlyph--num"
+                      data-char="2"
+                    />
+                    <path
+                      fill-rule="evenodd"
+                      d="M246.6 6h12.5q5 0 5 5v.4h-4.8v.2q0-1.8-1.8-1.8h-9.3q-1.8 0-1.8 1.8v2.2h12.7q5 0 5 4.4V21q0 5-5 5h-12.5q-5 0-5-5V11q0-5 5-5m1.6 11.4h9.3q1.8 0 1.8 1.8v1.2q0 1.8-1.8 1.8h-9.3q-1.8 0-1.8-1.8v-1.2q0-1.8 1.8-1.8M271.7 6h12.5q5 0 5 5v.4h-4.8v.2q0-1.8-1.8-1.8h-9.3q-1.8 0-1.8 1.8v2.2h12.7q5 0 5 4.4V21q0 5-5 5h-12.5q-5 0-5-5V11q0-5 5-5m1.6 11.4h9.3q1.8 0 1.8 1.8v1.2q0 1.8-1.8 1.8h-9.3q-1.8 0-1.8-1.8v-1.2q0-1.8 1.8-1.8"
+                      class="topBar-logoGlyph topBar-logoGlyph--num"
+                      data-char="6"
+                    />
+                    <path
+                      fill-rule="evenodd"
+                      d="M304.8 6h6v12h4.5v3.8h-4.5V26H306v-4.2h-14.2v-3.6Zm1.2 4.6-8.8 7.4h8.8Z"
+                      class="topBar-logoGlyph topBar-logoGlyph--num"
+                      data-char="4"
+                    />
+                  </g>
                 </svg>
                 <span class="srOnly">Galway 2664</span>
               </span>
@@ -188,7 +223,7 @@
             <div class="topBar-subtitle">
               Cycle-accurate MOS 6510 and 6581/8580 SID emulator for Ocean's 1985-87 C64
               soundtracks, with a live assembler.
-              <span class="topBar-version" id="app-version">v2026.12.28</span>
+              <span class="topBar-version" id="app-version">v2026.12.28.1</span>
             </div>
           </div>
         </div>
@@ -351,17 +386,6 @@
           <div class="hardwareControls-group" id="hw-group-sid">
             <span class="hardwareControls-label c64Caps" id="sid-model-label">SID chip</span>
             <div class="hardwareControls-controlRow">
-              <label class="hardwareControls-toggle">
-                <input
-                  type="checkbox"
-                  id="chk-sid-8580"
-                  class="hardwareControls-toggleInput"
-                  aria-labelledby="sid-model-label"
-                  aria-describedby="sid-model-hint"
-                >
-                <span class="hardwareControls-toggleSwitch" aria-hidden="true"></span>
-                <span class="hardwareControls-toggleValue" id="sid-model-value">6581</span>
-              </label>
               <button
                 type="button"
                 class="helpPopover-trigger iconButton"
@@ -376,6 +400,17 @@
                   <use href="#icon-help"></use>
                 </svg>
               </button>
+              <label class="hardwareControls-toggle">
+                <input
+                  type="checkbox"
+                  id="chk-sid-8580"
+                  class="hardwareControls-toggleInput"
+                  aria-labelledby="sid-model-label"
+                  aria-describedby="sid-model-hint"
+                >
+                <span class="hardwareControls-toggleSwitch" aria-hidden="true"></span>
+                <span class="hardwareControls-toggleValue" id="sid-model-value">6581</span>
+              </label>
             </div>
             <span class="hardwareControls-hint" id="sid-model-hint"
               >Most Galway tracks were written for the 6581.</span
@@ -412,6 +447,20 @@
           <div class="hardwareControls-group" id="hw-group-latency">
             <span class="hardwareControls-label c64Caps" id="latency-mode-label">Audio mode</span>
             <div class="hardwareControls-controlRow">
+              <button
+                type="button"
+                class="helpPopover-trigger iconButton"
+                id="latency-mode-help-trigger"
+                aria-label="About audio mode"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                aria-controls="latency-mode-help-panel"
+                popovertarget="latency-mode-help-panel"
+              >
+                <svg class="icon" aria-hidden="true" focusable="false">
+                  <use href="#icon-help"></use>
+                </svg>
+              </button>
               <label class="hardwareControls-toggle">
                 <input
                   type="checkbox"
@@ -427,20 +476,6 @@
                   >PLAYBACK</span
                 >
               </label>
-              <button
-                type="button"
-                class="helpPopover-trigger iconButton"
-                id="latency-mode-help-trigger"
-                aria-label="About audio mode"
-                aria-haspopup="dialog"
-                aria-expanded="false"
-                aria-controls="latency-mode-help-panel"
-                popovertarget="latency-mode-help-panel"
-              >
-                <svg class="icon" aria-hidden="true" focusable="false">
-                  <use href="#icon-help"></use>
-                </svg>
-              </button>
             </div>
             <span class="hardwareControls-hint" id="latency-mode-hint"
               >Playback is the default for clean audio.</span
@@ -500,15 +535,63 @@
               <span class="c64Caps">Drum boost ($D418)</span>
               <span id="digi-boost-val">1.3x</span>
             </label>
-            <input
-              type="range"
-              id="slider-digi-boost"
-              class="hardwareControls-slider"
-              min="0"
-              max="2.5"
-              step="0.1"
-              value="1.3"
+            <div class="hardwareControls-controlRow">
+              <button
+                type="button"
+                class="helpPopover-trigger iconButton"
+                id="digi-boost-help-trigger"
+                aria-label="About drum boost"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                aria-controls="digi-boost-help-panel"
+                popovertarget="digi-boost-help-panel"
+              >
+                <svg class="icon" aria-hidden="true" focusable="false">
+                  <use href="#icon-help"></use>
+                </svg>
+              </button>
+              <input
+                type="range"
+                id="slider-digi-boost"
+                class="hardwareControls-slider"
+                min="0"
+                max="2.5"
+                step="0.1"
+                value="1.3"
+              >
+            </div>
+            <div
+              class="helpPopover-panel"
+              id="digi-boost-help-panel"
+              popover
+              role="dialog"
+              aria-labelledby="digi-boost-help-title"
+              tabindex="-1"
             >
+              <h3
+                class="helpPopover-title"
+                id="digi-boost-help-title"
+                data-help-focus
+                tabindex="-1"
+              >
+                Drum boost ($D418)
+              </h3>
+              <p class="helpPopover-text">
+                Controls how loud the sampled drums play. Martin Galway created these drums by
+                flipping the C64's main volume control ($D418) rapidly to make clicks in the sound
+                chip. Set to 0x to mute them, or up to 2.5x to boost them. The default is 1.3x.
+              </p>
+              <button
+                type="button"
+                class="helpPopover-close iconButton"
+                id="digi-boost-help-close"
+                aria-label="Close drum boost help"
+              >
+                <svg class="icon" aria-hidden="true" focusable="false">
+                  <use href="#icon-close"></use>
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1137,6 +1220,6 @@
       </div>
     </div>
 
-    <script type="module" src="./src/main.js?v=2026.12.28"></script>
+    <script type="module" src="./src/main.js?v=2026.12.28.1"></script>
   </body>
 </html>

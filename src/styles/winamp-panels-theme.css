@@ -408,4 +408,20 @@
     border: 1px solid #090910;
     box-shadow: var(--winamp-thumbShadow);
   }
+
+  /* Clear the 5px gold titlebar pinstripes so top gap matches bottom gap. */
+  .winampTheme .topBar {
+    padding-top: 11px;
+  }
+
+  @media (min-width: 821px) {
+    .winampTheme .topBar {
+      padding-top: 21px;
+    }
+  }
+
+  .winampTheme .topBar-logoDivider,
+  .winampTheme .topBar-logoModel {
+    fill: var(--accent-green);
+  }
 }
