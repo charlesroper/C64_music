@@ -2913,6 +2913,21 @@ test("assembler hardens against empty operands, converges deterministically, and
     assembleOceanSource("        ORG $1000\n        ADC\n");
   }, /Missing operand for instruction 'ADC' at line 2/);
 
+  // 1b. Invalid addressing mode throws instead of silently assembling BRK ($00)
+  for (const [src, op] of [
+    ["        ORG $1000\n        STA #$01\n", "STA"],
+    ["        ORG $1000\n        CLC $1000\n", "CLC"],
+    ["        ORG $1000\n        LDX $10,X\n", "LDX"],
+    ["        ORG $1000\n        JMP ($10,X)\n", "JMP"],
+  ]) {
+    assert.throws(
+      () => {
+        assembleOceanSource(src);
+      },
+      new RegExp(`Invalid addressing mode for instruction '${op}' at line 2`),
+    );
+  }
+
   // 2. Deliberately unstable source throws when addresses fail to stabilise
   const unstableSrc = `
         ORG $1000

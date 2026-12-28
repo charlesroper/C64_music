@@ -532,6 +532,13 @@ export function assembleOceanSource(sourceText, initialSymbols = {}) {
         }
 
         const modes = OPCODES[realOp];
+        const requireOpcode = (mode) => {
+          const opcode = modes[mode];
+          if (opcode === undefined) {
+            throw new Error(`Invalid addressing mode for instruction '${op}' at line ${lineNo}`);
+          }
+          return opcode;
+        };
 
         if (!a) {
           if (modes.imp === undefined) {
@@ -550,21 +557,21 @@ export function assembleOceanSource(sourceText, initialSymbols = {}) {
           writeByte(offset & 0xff, lineNo);
         } else if (a.startsWith("#")) {
           const val = evalExpr(a.slice(1), symbols, pc, strict) || 0;
-          writeByte(modes.imm, lineNo);
+          writeByte(requireOpcode("imm"), lineNo);
           writeByte(val & 0xff, lineNo);
         } else if (a.startsWith("^")) {
           const val = evalExpr(a.slice(1), symbols, pc, strict) || 0;
-          writeByte(modes.imm, lineNo);
+          writeByte(requireOpcode("imm"), lineNo);
           writeByte((val >> 8) & 0xff, lineNo);
         } else if (a.startsWith("(") && a.endsWith(",X)")) {
           const inner = a.slice(1, -3);
           const val = evalExpr(inner, symbols, pc, strict) || 0;
-          writeByte(modes.indx, lineNo);
+          writeByte(requireOpcode("indx"), lineNo);
           writeByte(val & 0xff, lineNo);
         } else if (a.startsWith("(") && a.endsWith("),Y")) {
           const inner = a.slice(1, -3);
           const val = evalExpr(inner, symbols, pc, strict) || 0;
-          writeByte(modes.indy, lineNo);
+          writeByte(requireOpcode("indy"), lineNo);
           writeByte(val & 0xff, lineNo);
         } else if (a.startsWith("(") && a.endsWith(")") && modes.ind !== undefined) {
           const inner = a.slice(1, -1);
@@ -589,7 +596,7 @@ export function assembleOceanSource(sourceText, initialSymbols = {}) {
               writeByte(val & 0xff, lineNo);
               writeByte((val >> 8) & 0xff, lineNo);
             } else {
-              writeByte(modes[zpMode], lineNo);
+              writeByte(requireOpcode(zpMode), lineNo);
               writeByte(val & 0xff, lineNo);
             }
           }
@@ -601,7 +608,7 @@ export function assembleOceanSource(sourceText, initialSymbols = {}) {
             writeByte(val & 0xff, lineNo);
           } else {
             const val = evalExpr(a, symbols, pc, strict) || 0;
-            writeByte(modes.abs, lineNo);
+            writeByte(requireOpcode("abs"), lineNo);
             writeByte(val & 0xff, lineNo);
             writeByte((val >> 8) & 0xff, lineNo);
           }
