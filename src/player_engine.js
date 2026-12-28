@@ -355,6 +355,7 @@ export function createWorkbenchPlayer({
     wasm,
   });
   let transport = inThreadTransport;
+  let pendingWorkletTransport = null;
   let lastTelemetry = null;
   let lastLoadMessage = null;
   let lastHardwareOptions = {};
@@ -414,9 +415,12 @@ export function createWorkbenchPlayer({
       workletUrl,
       sampleRate: state.sampleRate,
       onTelemetry(snapshot) {
+        if (workletTransport !== transport) return;
         lastTelemetry = snapshot;
       },
       onReady() {
+        if (workletTransport !== pendingWorkletTransport) return;
+        pendingWorkletTransport = null;
         workletTransport.send({ type: "init", sampleRate: state.sampleRate });
         if (lastLoadMessage) workletTransport.send(lastLoadMessage);
         workletTransport.send({ type: "setHardwareOptions", options: lastHardwareOptions });
@@ -426,6 +430,8 @@ export function createWorkbenchPlayer({
         state.workletReady = true;
       },
       onError(error) {
+        if (workletTransport !== pendingWorkletTransport && workletTransport !== transport) return;
+        pendingWorkletTransport = null;
         state.workletError = String(error?.message || error);
         inThreadTransport.send({ type: "init", sampleRate: state.sampleRate });
         if (lastLoadMessage) inThreadTransport.send(lastLoadMessage);
@@ -435,6 +441,7 @@ export function createWorkbenchPlayer({
         state.audioBackend = "in-thread";
       },
     });
+    pendingWorkletTransport = workletTransport;
   }
 
   function handleContextState() {
@@ -479,6 +486,10 @@ export function createWorkbenchPlayer({
   function teardownTransport() {
     const ctx = state.audioCtx;
     if (transport?.getDiagnostics) captureSessionPeaks(transport.getDiagnostics());
+    if (pendingWorkletTransport) {
+      pendingWorkletTransport.close();
+      pendingWorkletTransport = null;
+    }
     if (transport && typeof transport.close === "function") transport.close();
     if (typeof ctx?.removeEventListener === "function") {
       ctx.removeEventListener("statechange", handleContextState);

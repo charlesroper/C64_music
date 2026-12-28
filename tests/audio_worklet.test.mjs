@@ -1155,3 +1155,87 @@ test("worklet processor outputs silence while audio interruption is active", asy
   assert.equal(peakOf(left), 0, "Left channel must be silent during interruption");
   assert.equal(peakOf(right), 0, "Right channel must be silent during interruption");
 });
+
+test("setLatencyMode closes an in-flight worklet and ignores its late ready callback", async () => {
+  const instance = await WebAssembly.instantiate(wasmModule, {});
+  const previousNode = globalThis.AudioWorkletNode;
+  const nodes = [];
+  const contexts = [];
+  const resolvers = [];
+
+  class FakeAudioWorkletNode {
+    constructor(context) {
+      this.context = context;
+      this.disconnected = false;
+      this.port = {
+        messages: [],
+        onmessage: null,
+        postMessage: (message) => this.port.messages.push(message),
+      };
+      nodes.push(this);
+    }
+    connect() {}
+    disconnect() {
+      this.disconnected = true;
+    }
+  }
+
+  function makeContext() {
+    const ctx = {
+      sampleRate: 48000,
+      state: "running",
+      destination: {},
+      audioWorklet: {
+        addModule: () =>
+          new Promise((resolve) => {
+            resolvers.push(resolve);
+          }),
+      },
+      resume: () => Promise.resolve(),
+      close: () => {
+        ctx.state = "closed";
+        return Promise.resolve();
+      },
+    };
+    contexts.push(ctx);
+    return ctx;
+  }
+
+  globalThis.AudioWorkletNode = FakeAudioWorkletNode;
+  try {
+    const player = createWorkbenchPlayer({
+      wasm: instance.exports,
+      wasmModule,
+      workletUrl: "file:///fake-worklet.js",
+      rawSources: { "wizball.asm": wizballSource },
+      createAudioContext: makeContext,
+    });
+
+    player.prepareAudio();
+    assert.equal(resolvers.length, 1);
+
+    await player.setLatencyMode("interactive");
+    assert.equal(contexts.length, 2);
+    assert.equal(resolvers.length, 2);
+
+    // Finish the stale first worklet after the context switched.
+    resolvers[0]();
+    await delay(10);
+    assert.equal(
+      nodes.length,
+      0,
+      "Stale worklet from closed context must not create an AudioWorkletNode",
+    );
+
+    // Finish the second worklet and confirm it becomes the active backend.
+    resolvers[1]();
+    await delay(10);
+    assert.equal(nodes.length, 1);
+    assert.equal(nodes[0].context, contexts[1]);
+    nodes[0].port.onmessage({ data: { type: "ready" } });
+    assert.equal(player.getState().audioBackend, "worklet");
+    assert.equal(player.getState().workletReady, true);
+  } finally {
+    globalThis.AudioWorkletNode = previousNode;
+  }
+});
