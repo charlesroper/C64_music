@@ -62,6 +62,159 @@ export function createDomRegistry(doc, customElements) {
   };
 }
 
+function createWorkbenchRenderLoop({
+  document: doc,
+  window: win,
+  getPlayer,
+  syncSessionFromPlayer,
+  getCurrentSessionId,
+  renderTelemetry,
+  resetDisplayCaches,
+}) {
+  const MIN_FRAME_INTERVAL_MS = 1000 / 60 - 1; // 60fps throttle target
+  const FRAME_SAMPLE_SIZE = 60;
+  const frameSamples = new Float64Array(FRAME_SAMPLE_SIZE);
+  let frameSampleIndex = 0;
+  let frameSampleCount = 0;
+  let framePeakMs = 0;
+  let rafId = null;
+  let isDestroyed = false;
+  let renderingPaused = false;
+  let lastFrameTimestamp = 0;
+  let lastRenderedFrame = -1;
+  let lastRenderedSessionId = null;
+  let lastWasPlaying = false;
+
+  function resetCaches() {
+    resetDisplayCaches();
+    lastRenderedFrame = -1;
+  }
+
+  function recordFrameWork(elapsedMs) {
+    frameSamples[frameSampleIndex] = elapsedMs;
+    frameSampleIndex = (frameSampleIndex + 1) % FRAME_SAMPLE_SIZE;
+    frameSampleCount = Math.min(frameSampleCount + 1, FRAME_SAMPLE_SIZE);
+    if (elapsedMs > framePeakMs) framePeakMs = elapsedMs;
+  }
+
+  function percentileFromSamples(samples, fraction) {
+    if (samples.length === 0) return 0;
+    const index = Math.min(samples.length - 1, Math.ceil(samples.length * fraction) - 1);
+    return samples[index];
+  }
+
+  function getFrameDiagnostics() {
+    const count = frameSampleCount;
+    if (count === 0) {
+      return { frameCalls: 0, frameP50Ms: 0, frameP95Ms: 0, frameMaxMs: 0, framePeakMs };
+    }
+    const samples = Array.from(frameSamples.slice(0, count)).sort((a, b) => a - b);
+    return {
+      frameCalls: count,
+      frameP50Ms: percentileFromSamples(samples, 0.5),
+      frameP95Ms: percentileFromSamples(samples, 0.95),
+      frameMaxMs: samples[samples.length - 1],
+      framePeakMs,
+    };
+  }
+
+  function isActive() {
+    return !isDestroyed && !renderingPaused && !doc?.hidden;
+  }
+
+  function scheduleFrame() {
+    if (!isActive() || !win || typeof win.requestAnimationFrame !== "function") return;
+    if (rafId !== null) return;
+    rafId = win.requestAnimationFrame(loop);
+  }
+
+  function loop(timestamp) {
+    rafId = null;
+    if (!isActive()) return;
+    scheduleFrame();
+
+    if (typeof timestamp === "number") {
+      if (lastFrameTimestamp && timestamp - lastFrameTimestamp < MIN_FRAME_INTERVAL_MS) {
+        return;
+      }
+      lastFrameTimestamp = timestamp;
+    }
+
+    const activePlayer = getPlayer();
+    if (!activePlayer) return;
+    const frameStarted = nowMs();
+    const isPlaying = Boolean(activePlayer.getState().isPlaying);
+    const tel = activePlayer.getTelemetry();
+    const playerSession = syncSessionFromPlayer();
+    const sessionId = getCurrentSessionId() ?? playerSession?.id ?? null;
+
+    if (
+      !isPlaying &&
+      !lastWasPlaying &&
+      tel &&
+      lastRenderedFrame === tel.frameCount &&
+      lastRenderedSessionId === sessionId
+    ) {
+      return;
+    }
+
+    lastWasPlaying = isPlaying;
+    if (tel) {
+      lastRenderedFrame = tel.frameCount;
+      lastRenderedSessionId = sessionId;
+      renderTelemetry(tel);
+    }
+    recordFrameWork(nowMs() - frameStarted);
+  }
+
+  function paintCurrent() {
+    const activePlayer = getPlayer();
+    if (!activePlayer) return;
+    const playerSession = syncSessionFromPlayer();
+    const tel = activePlayer.getTelemetry();
+    if (!tel) return;
+    lastRenderedFrame = tel.frameCount;
+    lastRenderedSessionId = getCurrentSessionId() ?? playerSession?.id ?? null;
+    renderTelemetry(tel);
+  }
+
+  function handleVisibilityChange() {
+    if (!isActive()) return;
+    resetCaches();
+    paintCurrent();
+    scheduleFrame();
+  }
+
+  function setPaused(paused) {
+    const next = Boolean(paused);
+    if (renderingPaused === next) return;
+    renderingPaused = next;
+    if (!renderingPaused) {
+      resetCaches();
+      lastFrameTimestamp = 0;
+      paintCurrent();
+      scheduleFrame();
+    }
+  }
+
+  function destroy() {
+    isDestroyed = true;
+    if (rafId && win && typeof win.cancelAnimationFrame === "function") {
+      win.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  return {
+    resetCaches,
+    getFrameDiagnostics,
+    scheduleFrame,
+    handleVisibilityChange,
+    setPaused,
+    destroy,
+  };
+}
+
 export function createWorkbenchView({
   document: doc = typeof document !== "undefined" ? document : null,
   player = null,
@@ -141,13 +294,28 @@ export function createWorkbenchView({
     isWinampTheme: () => isWinampThemeActive,
   });
 
-  let lastRenderedFrame = -1;
-  let lastRenderedSessionId = null;
-  let lastWasPlaying = false;
+  const renderLoop = createWorkbenchRenderLoop({
+    document: doc,
+    window: win,
+    getPlayer: () => activePlayer,
+    syncSessionFromPlayer,
+    getCurrentSessionId: () => currentSession?.id,
+    renderTelemetry,
+    resetDisplayCaches: () => telemetryDisplay.resetCaches(),
+  });
+
+  function syncSessionFromPlayer() {
+    const playerSession = activePlayer?.getSession?.() || null;
+    if (playerSession && playerSession !== lastPlayerSession) {
+      currentSession = playerSession;
+      lastPlayerSession = playerSession;
+      telemetryDisplay.renderHudGuideOverlay();
+    }
+    return playerSession;
+  }
 
   function resetTelemetryCaches() {
-    telemetryDisplay.resetCaches();
-    lastRenderedFrame = -1;
+    renderLoop.resetCaches();
   }
 
   function renderGameMetaCard(game) {
@@ -845,148 +1013,21 @@ export function createWorkbenchView({
     selectGameAndTrack("wizball.asm", "wiz-title", false);
   }
 
-  let rafId = null;
-  let isDestroyed = false;
-  let renderingPaused = false;
-  let lastFrameTimestamp = 0;
-  const MIN_FRAME_INTERVAL_MS = 1000 / 60 - 1; // 60fps throttle target
-  const FRAME_SAMPLE_SIZE = 60;
-  const frameSamples = new Float64Array(FRAME_SAMPLE_SIZE);
-  let frameSampleIndex = 0;
-  let frameSampleCount = 0;
-  let framePeakMs = 0;
-
-  function recordFrameWork(elapsedMs) {
-    frameSamples[frameSampleIndex] = elapsedMs;
-    frameSampleIndex = (frameSampleIndex + 1) % FRAME_SAMPLE_SIZE;
-    frameSampleCount = Math.min(frameSampleCount + 1, FRAME_SAMPLE_SIZE);
-    if (elapsedMs > framePeakMs) framePeakMs = elapsedMs;
-  }
-
-  function percentileFromSamples(samples, fraction) {
-    if (samples.length === 0) return 0;
-    const index = Math.min(samples.length - 1, Math.ceil(samples.length * fraction) - 1);
-    return samples[index];
-  }
-
-  function getFrameDiagnostics() {
-    const count = frameSampleCount;
-    if (count === 0) {
-      return { frameCalls: 0, frameP50Ms: 0, frameP95Ms: 0, frameMaxMs: 0, framePeakMs };
-    }
-    const samples = Array.from(frameSamples.slice(0, count)).sort((a, b) => a - b);
-    return {
-      frameCalls: count,
-      frameP50Ms: percentileFromSamples(samples, 0.5),
-      frameP95Ms: percentileFromSamples(samples, 0.95),
-      frameMaxMs: samples[samples.length - 1],
-      framePeakMs,
-    };
-  }
-
-  function isRenderLoopActive() {
-    return !isDestroyed && !renderingPaused && !doc?.hidden;
-  }
-
-  function scheduleRenderFrame() {
-    if (!isRenderLoopActive() || !win || typeof win.requestAnimationFrame !== "function") return;
-    if (rafId !== null) return;
-    rafId = win.requestAnimationFrame(renderFrameLoop);
-  }
-
-  function syncSessionFromPlayer() {
-    const playerSession = activePlayer?.getSession?.() || null;
-    if (playerSession && playerSession !== lastPlayerSession) {
-      currentSession = playerSession;
-      lastPlayerSession = playerSession;
-      telemetryDisplay.renderHudGuideOverlay();
-    }
-    return playerSession;
-  }
-
-  function renderFrameLoop(timestamp) {
-    rafId = null;
-    if (!isRenderLoopActive()) return;
-    scheduleRenderFrame();
-
-    if (typeof timestamp === "number") {
-      const minFrameInterval = MIN_FRAME_INTERVAL_MS;
-      if (lastFrameTimestamp && timestamp - lastFrameTimestamp < minFrameInterval) {
-        return;
-      }
-      lastFrameTimestamp = timestamp;
-    }
-
-    if (!activePlayer) return;
-    const frameStarted = nowMs();
-    const isPlaying = Boolean(activePlayer.getState().isPlaying);
-    const tel = activePlayer.getTelemetry();
-    const playerSession = syncSessionFromPlayer();
-    const sessionId = currentSession?.id ?? playerSession?.id ?? null;
-
-    if (
-      !isPlaying &&
-      !lastWasPlaying &&
-      tel &&
-      lastRenderedFrame === tel.frameCount &&
-      lastRenderedSessionId === sessionId
-    ) {
-      return;
-    }
-
-    lastWasPlaying = isPlaying;
-    if (tel) {
-      lastRenderedFrame = tel.frameCount;
-      lastRenderedSessionId = sessionId;
-      renderTelemetry(tel);
-    }
-    recordFrameWork(nowMs() - frameStarted);
-  }
-
-  function paintCurrentTelemetry() {
-    if (!activePlayer) return;
-    const playerSession = syncSessionFromPlayer();
-    const tel = activePlayer.getTelemetry();
-    if (!tel) return;
-    lastRenderedFrame = tel.frameCount;
-    lastRenderedSessionId = currentSession?.id ?? playerSession?.id ?? null;
-    renderTelemetry(tel);
-  }
-
-  function handleVisibilityChange() {
-    if (!isRenderLoopActive()) return;
-    resetTelemetryCaches();
-    paintCurrentTelemetry();
-    scheduleRenderFrame();
-  }
-
   if (doc && typeof doc.addEventListener === "function") {
-    doc.addEventListener("visibilitychange", handleVisibilityChange);
-    attachedListeners.push({ target: doc, type: "visibilitychange", fn: handleVisibilityChange });
+    doc.addEventListener("visibilitychange", renderLoop.handleVisibilityChange);
+    attachedListeners.push({
+      target: doc,
+      type: "visibilitychange",
+      fn: renderLoop.handleVisibilityChange,
+    });
   }
 
   if (win && typeof win.requestAnimationFrame === "function") {
-    scheduleRenderFrame();
-  }
-
-  function setRenderingPaused(paused) {
-    const next = Boolean(paused);
-    if (renderingPaused === next) return;
-    renderingPaused = next;
-    if (!renderingPaused) {
-      resetTelemetryCaches();
-      lastFrameTimestamp = 0;
-      paintCurrentTelemetry();
-      scheduleRenderFrame();
-    }
+    renderLoop.scheduleFrame();
   }
 
   function destroy() {
-    isDestroyed = true;
-    if (rafId && win && typeof win.cancelAnimationFrame === "function") {
-      win.cancelAnimationFrame(rafId);
-      rafId = null;
-    }
+    renderLoop.destroy();
     sourceViewer.destroy();
     for (const { target, type, fn, opts } of attachedListeners) {
       if (target && typeof target.removeEventListener === "function") {
@@ -1008,9 +1049,9 @@ export function createWorkbenchView({
     setPlayer,
     setDiagnostics,
     setAssets,
-    setRenderingPaused,
+    setRenderingPaused: renderLoop.setPaused,
     selectGameAndTrack,
-    getFrameDiagnostics,
+    getFrameDiagnostics: renderLoop.getFrameDiagnostics,
     isPendingPlayOnBoot() {
       return pendingPlayOnBoot;
     },
