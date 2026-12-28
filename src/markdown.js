@@ -1,7 +1,22 @@
-// Minimal markdown renderer for the in-app "The Story" overlay.
-// Supports: headings (#, ##, ###), paragraphs, fenced code, blockquotes,
-// horizontal rules, bullet and numbered lists with nesting by indentation,
-// **bold**, *italic*, `code` and [text](https://url) links.
+// Markdown renderer seam for the in-app "The Story" overlay.
+// Wraps the vendored zero-dependency `marked` ES module (GFM enabled) with
+// deterministic heading slugs, safe link/image handling, GitHub-spec alert
+// callouts, table scroll wrappers, and figure-caption pairing.
+
+import { Lexer, Marked, Renderer } from "./vendor/marked/marked.esm.js";
+
+const ALERT_HEADER = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\r?\n|$)/i;
+const ALERT_LABELS = {
+  note: "Note",
+  tip: "Tip",
+  important: "Important",
+  warning: "Warning",
+  caution: "Caution",
+};
+const URL_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const ALLOWED_SCHEME = /^https?:/i;
+
+const baseRenderer = new Renderer();
 
 export function escapeHtml(str) {
   return String(str)
@@ -11,117 +26,181 @@ export function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-export function formatMarkdownInline(str) {
-  // Pull out code spans first so their contents are never reformatted.
-  const codeSpans = [];
-  let s = String(str).replace(/`([^`]+)`/g, (_, code) => {
-    codeSpans.push(code);
-    return `\u0000${codeSpans.length - 1}\u0000`;
-  });
-  s = escapeHtml(s);
-  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-  s = s.replace(
-    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>',
-  );
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: NUL is the private sentinel the renderer uses to protect inline code spans from the later link pass
-  const CODE_SENTINEL = /\u0000(\d+)\u0000/g;
-  return s.replace(CODE_SENTINEL, (_, i) => `<code>${escapeHtml(codeSpans[Number(i)])}</code>`);
+function sanitizeUrl(raw) {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (URL_SCHEME.test(trimmed) && !ALLOWED_SCHEME.test(trimmed)) return null;
+  return trimmed;
 }
 
-const LIST_ITEM = /^(\s*)([*-]|\d+\.)\s+(.*)$/;
+function slugifyHeading(text, seen) {
+  const base =
+    String(text || "")
+      .toLowerCase()
+      .trim()
+      .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+      .replace(/\s+/g, "-")
+      .replace(/^-+|-+$/g, "") || "section";
+  const count = seen.get(base) || 0;
+  if (count === 0) {
+    seen.set(base, 1);
+    return base;
+  }
+  let n = count;
+  while (seen.has(`${base}-${n}`)) n += 1;
+  seen.set(base, n + 1);
+  seen.set(`${base}-${n}`, 1);
+  return `${base}-${n}`;
+}
+
+function isStandaloneToken(paragraphToken, expectedType) {
+  if (paragraphToken?.type !== "paragraph" || !paragraphToken.tokens) {
+    return null;
+  }
+  const meaningful = paragraphToken.tokens.filter(
+    (tok) => !(tok.type === "text" && !tok.text.trim()),
+  );
+  if (meaningful.length === 1 && meaningful[0].type === expectedType) {
+    return meaningful[0];
+  }
+  return null;
+}
+
+function pairFigures(tokens) {
+  if (!Array.isArray(tokens)) return tokens;
+  const out = [];
+  for (let i = 0; i < tokens.length; i += 1) {
+    const tok = tokens[i];
+    const img = isStandaloneToken(tok, "image");
+    if (img) {
+      let nextIdx = i + 1;
+      while (nextIdx < tokens.length && tokens[nextIdx].type === "space") {
+        nextIdx += 1;
+      }
+      const em = nextIdx < tokens.length ? isStandaloneToken(tokens[nextIdx], "em") : null;
+      if (em) {
+        out.push({
+          type: "figure",
+          raw: `${tok.raw}\n${em.raw}`,
+          image: img,
+          captionTokens: em.tokens || [],
+        });
+        i = nextIdx;
+      } else {
+        out.push({
+          type: "figure",
+          raw: tok.raw,
+          image: img,
+          captionTokens: null,
+        });
+      }
+      continue;
+    }
+    if (tok.tokens) {
+      out.push({ ...tok, tokens: pairFigures(tok.tokens) });
+    } else {
+      out.push(tok);
+    }
+  }
+  return out;
+}
+
+function createMarkedInstance(seenSlugs) {
+  const renderer = {
+    heading(token) {
+      const innerHtml = this.parser.parseInline(token.tokens);
+      const plainText = this.parser.parseInline(token.tokens, this.parser.textRenderer);
+      const id = slugifyHeading(plainText, seenSlugs);
+      return `<h${token.depth} id="${escapeHtml(id)}">${innerHtml}</h${token.depth}>\n`;
+    },
+
+    link(token) {
+      const text = token.autolink ? escapeHtml(token.text) : this.parser.parseInline(token.tokens);
+      const safeHref = sanitizeUrl(token.href);
+      if (safeHref === null) return text;
+      const titleAttr = token.title ? ` title="${escapeHtml(token.title)}"` : "";
+      const externalAttrs = ALLOWED_SCHEME.test(safeHref)
+        ? ' target="_blank" rel="noopener noreferrer"'
+        : "";
+      return `<a href="${escapeHtml(safeHref)}"${titleAttr}${externalAttrs}>${text}</a>`;
+    },
+
+    image(token) {
+      const safeSrc = sanitizeUrl(token.href);
+      if (safeSrc === null) return escapeHtml(token.text || "");
+      const titleAttr = token.title ? ` title="${escapeHtml(token.title)}"` : "";
+      return `<img src="${escapeHtml(safeSrc)}" alt="${escapeHtml(token.text || "")}"${titleAttr}>`;
+    },
+
+    table(token) {
+      return `<div class="narrativeProse-tableWrap">\n${baseRenderer.table.call(this, token)}</div>\n`;
+    },
+
+    blockquote(token) {
+      const children = token.tokens || [];
+      if (children.length > 0 && children[0].type === "paragraph") {
+        const match = ALERT_HEADER.exec(children[0].text || "");
+        if (match) {
+          const kind = match[1].toLowerCase();
+          const label = ALERT_LABELS[kind];
+          const rest = children[0].text.slice(match[0].length);
+          const bodyTokens = [];
+          if (rest.trim().length > 0) {
+            bodyTokens.push({
+              type: "paragraph",
+              raw: rest,
+              text: rest,
+              tokens: Lexer.lexInline(rest),
+            });
+          }
+          bodyTokens.push(...children.slice(1));
+          const bodyHtml = this.parser.parse(bodyTokens);
+          return `<div class="narrativeAlert narrativeAlert--${kind}" role="note">\n<p class="narrativeAlert-title">${label}</p>\n${bodyHtml}</div>\n`;
+        }
+      }
+      return `<blockquote>\n${this.parser.parse(children)}</blockquote>\n`;
+    },
+  };
+
+  const figureExtension = {
+    name: "figure",
+    level: "block",
+    renderer(token) {
+      const img = token.image;
+      const safeSrc = sanitizeUrl(img.href);
+      if (safeSrc === null) {
+        return `<p>${escapeHtml(img.text || "")}</p>\n`;
+      }
+      const titleAttr = img.title ? ` title="${escapeHtml(img.title)}"` : "";
+      const captionHtml = token.captionTokens
+        ? `<figcaption class="narrativeFigure-caption">${this.parser.parseInline(token.captionTokens)}</figcaption>\n`
+        : "";
+      return `<figure class="narrativeFigure">\n<img class="narrativeFigure-image" src="${escapeHtml(safeSrc)}" alt="${escapeHtml(img.text || "")}"${titleAttr}>\n${captionHtml}</figure>\n`;
+    },
+  };
+
+  return new Marked({
+    gfm: true,
+    breaks: false,
+    renderer,
+    extensions: [figureExtension],
+    hooks: {
+      processAllTokens: pairFigures,
+    },
+  });
+}
+
+const inlineMarked = createMarkedInstance(new Map());
+
+export function formatMarkdownInline(str) {
+  if (!str) return "";
+  return inlineMarked.parseInline(String(str));
+}
 
 export function renderMarkdownToHtml(md) {
   if (!md) return "";
-  const lines = md.split("\n");
-  const out = [];
-  let inCode = false;
-  let codeLang = "";
-  let codeLines = [];
-  // Stack of open lists: { indent, tag }
-  const lists = [];
-
-  const closeListsTo = (indent) => {
-    while (lists.length && lists[lists.length - 1].indent > indent) {
-      out.push(`</li></${lists.pop().tag}>`);
-    }
-  };
-  const closeAllLists = () => closeListsTo(-1);
-
-  for (const rawLine of lines) {
-    const line = rawLine.replace(/\r$/, "");
-
-    if (line.startsWith("```")) {
-      if (inCode) {
-        out.push(
-          `<pre><code class="lang-${escapeHtml(codeLang)}">${escapeHtml(codeLines.join("\n"))}</code></pre>`,
-        );
-        inCode = false;
-        codeLines = [];
-      } else {
-        closeAllLists();
-        inCode = true;
-        codeLang = line.slice(3).trim();
-      }
-      continue;
-    }
-    if (inCode) {
-      codeLines.push(line);
-      continue;
-    }
-
-    const item = LIST_ITEM.exec(line);
-    if (item) {
-      const indent = item[1].length;
-      const tag = /^\d/.test(item[2]) ? "ol" : "ul";
-      closeListsTo(indent);
-      const top = lists[lists.length - 1];
-      if (top && top.indent === indent) {
-        if (top.tag !== tag) {
-          out.push(`</li></${lists.pop().tag}>`);
-          out.push(`<${tag}>`);
-          out.push("<li>");
-          lists.push({ indent, tag });
-        } else {
-          out.push("</li>");
-          out.push("<li>");
-        }
-      } else {
-        out.push(`<${tag}>`);
-        out.push("<li>");
-        lists.push({ indent, tag });
-      }
-      out.push(formatMarkdownInline(item[3]));
-      continue;
-    }
-
-    // Indented continuation of a list item
-    if (lists.length && /^\s+\S/.test(line)) {
-      out.push(` ${formatMarkdownInline(line.trim())}`);
-      continue;
-    }
-
-    closeAllLists();
-
-    if (line.trim() === "") continue;
-    if (line.trim() === "---") {
-      out.push("<hr />");
-    } else if (line.startsWith("### ")) {
-      out.push(`<h3>${formatMarkdownInline(line.slice(4))}</h3>`);
-    } else if (line.startsWith("## ")) {
-      out.push(`<h2>${formatMarkdownInline(line.slice(3))}</h2>`);
-    } else if (line.startsWith("# ")) {
-      out.push(`<h1>${formatMarkdownInline(line.slice(2))}</h1>`);
-    } else if (line.startsWith("> ")) {
-      out.push(`<blockquote><p>${formatMarkdownInline(line.slice(2))}</p></blockquote>`);
-    } else if (line === ">") {
-    } else {
-      out.push(`<p>${formatMarkdownInline(line)}</p>`);
-    }
-  }
-
-  closeAllLists();
-  if (inCode) out.push(`<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
-  return out.join("\n");
+  const seenSlugs = new Map();
+  const instance = createMarkedInstance(seenSlugs);
+  return instance.parse(String(md));
 }
