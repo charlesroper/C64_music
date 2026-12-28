@@ -408,7 +408,7 @@ test("README and NARRATIVE Markdown images resolve to existing files with non-em
 
   const negative = findMarkdownImageViolations(
     "README.md",
-    "![](assets/screenshots/missing.png)\n![   ](assets/screenshots/workbench-wizball-hero.png)",
+    "![](assets/screenshots/missing.png)\n![   ](assets/screenshots/workbench-wizball-hero.webp)",
   );
   assert.equal(negative.count, 2);
   assert.equal(

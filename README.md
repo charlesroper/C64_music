@@ -2,7 +2,7 @@
 
 Play, watch and edit Martin Galway's original 1985-87 Commodore 64 game music in your web browser.
 
-![Desktop web player running Wizball with the C64 text monitor in the centre, four live waveform cards below it, the source-file list on the left and highlighted 6502 code on the right.](assets/screenshots/workbench-wizball-hero.png)
+![Desktop web player running Wizball with the C64 text monitor in the centre, four live waveform cards below it, the source-file list on the left and highlighted 6502 code on the right.](assets/screenshots/workbench-wizball-hero.webp)
 
 *Galway 2664 running Wizball (1987) in the browser: the live monitor, waveform scopes and original source code run side by side.*
 
@@ -41,7 +41,7 @@ Every panel in Galway 2664 shows a different angle on the running 1980s music pr
 
 When Galway wrote these sound drivers, he displayed live debugging numbers directly in the C64 text screen memory. The **C64 Monitor** renders those characters with authentic C64 letter shapes, and the **HUD row guide** overlays plain-English labels for each row while flashing border stripes measure how much processor time the music uses.
 
-![Close-up of the black C64 text monitor filled with grey characters, horizontal white timing stripes along the outer border and blue guide tags marking rows 0, 1, 3, 6, 9, 12, 15, 17, 19, 21 and 24.](assets/screenshots/c64-monitor-hud-guide.png)
+![Close-up of the black C64 text monitor filled with grey characters, horizontal white timing stripes along the outer border and blue guide tags marking rows 0, 1, 3, 6, 9, 12, 15, 17, 19, 21 and 24.](assets/screenshots/c64-monitor-hud-guide.webp)
 
 *Martin Galway wrote live engine diagnostics straight into C64 screen memory. Turning on the HUD row guide labels every row while the sound driver plays.*
 
@@ -49,7 +49,7 @@ When Galway wrote these sound drivers, he displayed live debugging numbers direc
 
 The C64's sound chip (the SID, short for Sound Interface Device) plays three musical voices plus a shared filter. The **Oscilloscopes Panel** draws each waveform live alongside the **SID Register Strip**, a row of hexadecimal numbers showing every setting written to the chip (`$D400` to `$D418`).
 
-![Four live cards showing cyan, pink and amber square-wave traces for voices 1 to 3 alongside a green low-pass filter waveform, above a full-width strip of hexadecimal register values from $D400 to $D418.](assets/screenshots/oscilloscopes-sid-registers.png)
+![Four live cards showing cyan, pink and amber square-wave traces for voices 1 to 3 alongside a green low-pass filter waveform, above a full-width strip of hexadecimal register values from $D400 to $D418.](assets/screenshots/oscilloscopes-sid-registers.webp)
 
 *Watch each sound channel draw its waveform in real time while the hexadecimal strip tracks the values sent to the C64's sound chip.*
 
@@ -57,7 +57,7 @@ The C64's sound chip (the SID, short for Sound Interface Device) plays three mus
 
 The **Source Viewer** follows the active line of each musical voice inside Galway's original source text. Change a note or pitch bend directly in the browser while the music plays, and hear the result inside the simulated C64 seconds later.
 
-![Dark code panel displaying lines 1936 to 1976 of gameover.asm with line 1956 at $3046 highlighted in cyan, a symbol dropdown, a search box and four voice chips with V1 selected.](assets/screenshots/source-viewer-live.png)
+![Dark code panel displaying lines 1936 to 1976 of gameover.asm with line 1956 at $3046 highlighted in cyan, a symbol dropdown, a search box and four voice chips with V1 selected.](assets/screenshots/source-viewer-live.webp)
 
 *Live playback highlights each voice's current line inside Martin Galway's original source code. Switch to Edit source to change a line and reassemble on the spot.*
 
@@ -84,7 +84,7 @@ The status badge reports `Assembled and playing` and Wizball restarts with your 
 
 Open the top-right menu and select **Llama's ass edition** to restyle the workbench after the classic late-1990s Winamp 2 player. Layout and controls stay identical, and your choice persists in `localStorage` under `galway2664.winampTheme.v1`.
 
-![The full workbench restyled with grey Winamp 2 bevelled panels, gold pinstripe titlebars, pixel headings, a green-to-red drum boost slider and green-to-red waveform traces during Wizball playback.](assets/screenshots/winamp-edition.png)
+![The full workbench restyled with grey Winamp 2 bevelled panels, gold pinstripe titlebars, pixel headings, a green-to-red drum boost slider and green-to-red waveform traces during Wizball playback.](assets/screenshots/winamp-edition.webp)
 
 *Switch to Winamp Edition ("Llama's ass edition") from the top-right menu for a classic 1990s player look with the same layout and controls.*
 
@@ -191,7 +191,7 @@ Add `?skipBoot=1` to bypass the C64 **Boot Sequence** and land directly on the p
 - **[Contributing guide (`CONTRIBUTING.md`)](CONTRIBUTING.md):** developer setup, Git hooks, test inventory, linting, WebAssembly rebuilds and Calendar Versioning releases.
 - **[Development log (`DEVLOG.md`)](DEVLOG.md):** chronological commit-by-commit build history.
 
-Galway's original files were forked in October 2026 and this workbench was built using Gemini 4 Argon and 3.8 Flash in Google Antigravity CLI and DeepSeek v4.1 Flash in OpenCode.
+Galway's original files were forked in October 2026 and this workbench was built with Google's new Gemini 4 models and DeepSeek v4.1 Flash in Antigravity and OpenCode.
 
 ## Licence and credits
 

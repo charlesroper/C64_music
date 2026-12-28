@@ -8,13 +8,13 @@
 
 ### Why does this site run 1987 code instead of playing an MP3?
 
-In April and May 2026, Martin Galway put the source code for his Commodore 64 game music on GitHub. For nearly 40 years, those tracks survived as recordings or opaque binary files pulled from old game discs. Now you can read the actual instructions he typed for Ocean Software between 1985 and 1987.
+In April and May 2026, Martin Galway put the source code for his Commodore 64 game music on GitHub. For nearly 40 years, those tracks survived as recordings or opaque binary files pulled from old game disks. Now you can read the actual instructions he typed for Ocean Software between 1985 and 1987.
 
 Galway 2664 does not stream a recording of those tunes. Every time you press play, your web browser compiles Galway's original program into machine code and runs it live on a software model of a Commodore 64. The notes, volume swells and flickering screen symbols are calculated in real time, straight from his 1980s text files.
 
 The archive holds the music and sound effects for Wizball, Arkanoid, Rambo: First Blood Part II, Green Beret and Game Over, plus Galway's notes on the custom assembler Ocean used to build them. The name "Galway 2664" nods to the 2026 release year and the Commodore 64, echoing four-digit chip numbers of the era.
 
-![Blue Commodore 64 BASIC startup screen reading 64K RAM SYSTEM 38911 BASIC BYTES FREE, READY., LOAD"" and PRESS PLAY ON TAPE with a blinking block cursor and a dark button labelled Click or press any key to start.](assets/screenshots/boot-press-play-gate.png)
+![Blue Commodore 64 BASIC startup screen reading 64K RAM SYSTEM 38911 BASIC BYTES FREE, READY., LOAD"" and PRESS PLAY ON TAPE, surrounded by a lighter blue scanline border.](assets/screenshots/boot-press-play-gate.webp)
 
 *The opening screen borrows the familiar cassette prompt of a real 1980s home computer to unlock browser audio before loading Wizball.*
 
@@ -34,9 +34,18 @@ Galway treated those limits like a set of puzzles. Across the five games in this
 * **A stopwatch made of paint:** with no modern profiling tools to measure how much processor time his music consumed, Galway told the computer to paint the television screen border white while his music code ran and black when it finished. A thicker white stripe meant slower code.
 * **A tiny score language:** instead of storing every note in a song one after another, each voice read a compact stream of commands, loops and reusable phrases. That kept an entire soundtrack small enough to squeeze into spare corners of a 64KB machine.
 
-![Close-up of the workbench oscilloscope and register panels showing four live waveform cards for Voice 1, Voice 2, Voice 3 and Filter and Digi-Drum beside the Wizball metadata card, highlighted assembly code and the lit SID register strip.](assets/screenshots/oscilloscopes-sid-registers.png)
+![Four oscilloscope cards during Wizball playback: cyan, pink and amber pulse waveforms for Voice 1, Voice 2 and Voice 3 alongside a green low-pass filter curve and output trace.](assets/screenshots/oscilloscopes-panel.webp)
 
-*Three simple musical voices and one filter drive the entire soundtrack; the bottom strip shows the live hardware numbers changing as each note sounds.*
+*Three simple musical voices and one shared filter drive the entire soundtrack; each card draws its live sound wave as the tune plays.*
+
+Beneath those waveforms sits the **SID Register Strip**, a live view of the 25 control slots (called registers) built into the C64's sound chip. Each slot holds one byte of data, written as a two-character hexadecimal number from `00` to `FF` (0 to 255 in everyday decimal).
+
+* **Voices 1 to 3 (`V1`, `V2`, `V3`):** each voice gets seven slots in a row. Together they set the note's pitch (two slots), the shape of its pulse wave (two slots), the switch that picks the wave shape and turns the note on or off (one slot) and how quickly the note rises, fades and lets go (two slots).
+* **Filter and drums (`FLT`):** the final four slots steer the shared tone filter (two slots for cutoff frequency, one for resonance and which voices pass through it) plus a final slot holding the filter mode and master volume. That last slot is the volume knob Galway flickered thousands of times a second to fake drums.
+
+![Stacked mobile view of the SID Register Strip showing four colour-coded rows: seven cyan cells for V1, seven pink cells for V2, seven amber cells for V3 and four green cells for FILTER + DRUMS (FLT), each holding a two-character hexadecimal byte.](assets/screenshots/sid-register-strip-mobile.webp)
+
+*Every flickering pair of characters is one tiny dial on the 1980s sound chip: seven per voice, plus four for the shared filter and master volume.*
 
 ---
 
@@ -48,7 +57,7 @@ In fact, you are looking directly at Martin Galway's own workbench screen. A Com
 
 While the music plays, Galway's program tracks hundreds of fast-moving values: note timers, volume levels, pitch bends and song positions. Converting 200 numbers into tidy decimal digits 50 times a second would have been too slow, and multi-digit readouts would not have fitted on one screen. So Galway copied each raw number straight into a screen slot.
 
-![Live C64 text monitor filled with shifting white and grey glyphs, bright horizontal white raster stripes across the top, bottom and sides, and overlaid blue guide tags naming Row 0 through Row 24 plus an amber speed indicator.](assets/screenshots/c64-monitor-hud-guide.png)
+![Live C64 text monitor filled with shifting white and grey glyphs, bright horizontal white raster stripes across the top, bottom and sides, and overlaid blue guide tags naming Row 0 through Row 24 plus an amber speed indicator.](assets/screenshots/c64-monitor-hud-guide.webp)
 
 *Turning on the HUD row guide maps Galway's cryptic grid of moving symbols back to the timers, voice blocks and filter settings underneath.*
 
@@ -181,7 +190,7 @@ STARTMC        LDA #$A0:STA $D406
                STY MUS+2
 ```
 
-![Rambo loader monitor showing the decoded team credits BILL BARNA, DAVID COLLIER, MARTIN GALWAY, TONY POMFRET and STEVE WAHID above a green status banner reading SECRET MORSE TRANSMITTER ACTIVE (STARTMC / $D400-$D401) and CHAR 22/54: 'M'.](assets/screenshots/rambo-morse-banner.png)
+![Rambo loader monitor showing the decoded team credits BILL BARNA, DAVID COLLIER, MARTIN GALWAY, TONY POMFRET and STEVE WAHID above a green status banner reading SECRET MORSE TRANSMITTER ACTIVE (STARTMC / $D400-$D401) and CHAR 22/54: 'M'.](assets/screenshots/rambo-morse-banner.webp)
 
 *The morse banner decodes Galway's hidden team roll call letter by letter as `MCREFR` toggles voice 1 on and off.*
 
@@ -238,7 +247,7 @@ Galway 2664 runs as a zero-build static web app. Everything from compiling the a
 2. **Source Index (`src/source_index.js`):** binds the assembled line map to the **Source Viewer** so each active voice (`V1`, `V2`, `V3` and `DRM`) highlights the exact instruction running right now.
 3. **WebAssembly 6510/VIC-II/SID core (`src/wasm/c64_engine.c`):** about 25KB of freestanding C compiled to WebAssembly. It emulates cycle-counted MOS 6510 instructions, the VIC-II raster counter (63 cycles per line on PAL, 65 on NTSC) and a SID model with three oscillators, envelopes, noise, `$D418` DAC output and a 2x-oversampled Chamberlin state-variable filter. A 15Hz high-pass stage mirrors the motherboard output capacitor, and a cubic `soft_saturate` curve replaces hard clipping.
 
-![Source viewer displaying gameover.asm with Follow voice checked, voice chip V1 selected in cyan and line 1956 highlighted inside the TITLE0 loop.](assets/screenshots/source-viewer-live.png)
+![Source viewer displaying gameover.asm with Follow voice checked, voice chip V1 selected in cyan and line 1956 highlighted inside the TITLE0 loop.](assets/screenshots/source-viewer-live.webp)
 
 *Because the assembler records the exact source line for every byte it emits, the workbench follows Galway's loops live as the music plays.*
 
@@ -263,6 +272,6 @@ The **Boot Sequence** (`src/boot_sequence.js`) stays visible from first paint us
 
 ### Epilogue: how this workbench was built
 
-In October 2026, Charles Roper forked Martin Galway's repository to build Galway 2664. The assembler, emulator and interface were built collaboratively with Gemini 4 Argon and 3.8 Flash in Google Antigravity CLI and DeepSeek v4.1 Flash in OpenCode, with Roper listening, testing on a phone and steering every decision.
+In October 2026, Charles Roper forked Martin Galway's repository to build Galway 2664. The assembler, emulator and interface were built with Google's new Gemini 4 models and DeepSeek v4.1 Flash in Antigravity and OpenCode, with Roper listening, testing on a phone and steering every decision.
 
 Because the project was built that way, errors are likely and corrections are welcome. Every commit-linked milestone sits in [DEVLOG.md](https://github.com/charlesroper/C64_music/blob/main/DEVLOG.md), and the full automated test suite, browser verification matrix and release procedures live in [CONTRIBUTING.md](https://github.com/charlesroper/C64_music/blob/main/CONTRIBUTING.md). Headless WebKit and Chromium 153 check the `AudioWorklet`, help popovers and responsive layout; a real phone speaker remains the final audio test. Those checks show the player behaves consistently. They do not prove it is identical to a real Commodore 64.

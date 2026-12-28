@@ -14,6 +14,7 @@ export const MIME_TYPES = {
   ".mjs": "text/javascript",
   ".txt": "text/plain",
   ".wasm": "application/wasm",
+  ".webp": "image/webp",
   ".woff2": "font/woff2",
 };
 
