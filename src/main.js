@@ -5,5 +5,7 @@
 import { bootWorkbench } from "./app.js";
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {
-  bootWorkbench();
+  bootWorkbench().catch((error) => {
+    console.error("Workbench boot failed:", error);
+  });
 }

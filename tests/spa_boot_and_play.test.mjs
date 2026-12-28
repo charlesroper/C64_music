@@ -3761,3 +3761,38 @@ test("createDomRegistry re-queries doc when a cached element is detached", () =>
   active = second;
   assert.equal(registry.get("asm-L1"), second);
 });
+
+test("bootWorkbench dismisses the boot screen and reports load failure on bad asset response", async () => {
+  const harness = createBrowserHarness({ hardwareSampleRate: 44100 });
+  const bootOverlay = globalThis.document.getElementById("boot-sequence");
+  const bootFrame = globalThis.document.getElementById("boot-frame");
+  const bootCanvas = globalThis.document.getElementById("boot-canvas");
+  assert.ok(bootOverlay && bootFrame && bootCanvas);
+
+  const failingFetch = async (url) => ({
+    ok: false,
+    status: 404,
+    arrayBuffer: async () => new ArrayBuffer(0),
+    text: async () => "",
+    url,
+  });
+
+  try {
+    await assert.rejects(
+      () =>
+        bootWorkbench({
+          document: globalThis.document,
+          window: globalThis.window,
+          elements: harness.elementsById,
+          fetch: failingFetch,
+        }),
+      /Failed to load .*404/,
+    );
+    assert.ok(bootOverlay.classList.contains("hidden"), "Boot overlay must be dismissed on error");
+    assert.equal(globalThis.document.body.dataset.bootState, undefined);
+    const stateEl = harness.elementsById.get("asm-compile-state");
+    assert.match(stateEl.textContent, /Load failed/i);
+  } finally {
+    harness.restoreGlobals();
+  }
+});

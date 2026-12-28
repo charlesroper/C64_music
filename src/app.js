@@ -60,6 +60,14 @@ export async function bootWorkbench(options = {}) {
   boot.start();
 
   const fileNames = GAME_FILES.map((game) => game.id);
+  const fetchAsset = async (url) => {
+    const resp = await fetchFn(url);
+    if (!resp || resp.ok === false) {
+      throw new Error(`Failed to load ${url} (${resp?.status ?? "no response"})`);
+    }
+    return resp;
+  };
+  const getEl = (id) => options.elements?.get?.(id) || doc.getElementById(id);
 
   // Mount view early so UI handlers are active before async asset fetching completes.
   const view = createWorkbenchView({
@@ -70,25 +78,48 @@ export async function bootWorkbench(options = {}) {
   });
   handoff.attachView(view);
 
-  const [wasmResp, directivesResp, narrativeResp, ...asmResps] = await Promise.all([
-    fetchFn("./wasm/c64_engine.wasm"),
-    fetchFn("./ocean_assembler_directives.txt"),
-    fetchFn("./NARRATIVE.md"),
-    ...fileNames.map((f) => fetchFn(`./${f}`)),
-  ]);
-
-  const wasmBytes = await wasmResp.arrayBuffer();
-  const wasmModule = await WebAssembly.compile(wasmBytes);
-  const instance = await WebAssembly.instantiate(wasmModule, {});
-
-  const directivesText = await directivesResp.text();
-  const narrativeText = await narrativeResp.text();
-
-  const decoder = new TextDecoder("utf-8");
+  let wasmModule;
+  let instance;
+  let directivesText;
+  let narrativeText;
   const rawSources = {};
-  for (let i = 0; i < fileNames.length; i++) {
-    const buf = await asmResps[i].arrayBuffer();
-    rawSources[fileNames[i]] = decoder.decode(buf);
+
+  try {
+    const [wasmResp, directivesResp, narrativeResp, ...asmResps] = await Promise.all([
+      fetchAsset("./wasm/c64_engine.wasm"),
+      fetchAsset("./ocean_assembler_directives.txt"),
+      fetchAsset("./NARRATIVE.md"),
+      ...fileNames.map((f) => fetchAsset(`./${f}`)),
+    ]);
+
+    const wasmBytes = await wasmResp.arrayBuffer();
+    wasmModule = await WebAssembly.compile(wasmBytes);
+    instance = await WebAssembly.instantiate(wasmModule, {});
+
+    directivesText = await directivesResp.text();
+    narrativeText = await narrativeResp.text();
+
+    const decoder = new TextDecoder("utf-8");
+    for (let i = 0; i < fileNames.length; i++) {
+      const buf = await asmResps[i].arrayBuffer();
+      rawSources[fileNames[i]] = decoder.decode(buf);
+    }
+  } catch (error) {
+    handoff.destroy();
+    boot?.destroy?.();
+    view.setRenderingPaused?.(false);
+    const badgeEl = getEl("asm-compile-badge");
+    const stateEl = getEl("asm-compile-state");
+    const detailEl = getEl("asm-compile-detail");
+    const recoveryEl = getEl("asm-compile-recovery");
+    if (badgeEl) badgeEl.classList.add("panel-badge-isError");
+    if (stateEl) stateEl.textContent = "Load failed:";
+    if (detailEl) detailEl.textContent = ` ${error?.message || String(error)}`;
+    if (recoveryEl) {
+      recoveryEl.textContent = "Check your connection and reload the page.";
+      recoveryEl.classList.remove("hidden");
+    }
+    throw error;
   }
 
   const player = createWorkbenchPlayer({
