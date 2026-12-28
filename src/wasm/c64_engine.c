@@ -118,7 +118,6 @@ static float    out_dc_r = 0.0f;
 static float    out_dc_coeff = 0.00196f;
 static uint32_t d418_writes_this_frame = 0;
 static uint32_t d418_writes_last_frame = 0;
-static float    last_digi_sample = 0.0f;
 
 // Sample clock state
 static uint32_t sample_rate = 48000;
@@ -207,7 +206,6 @@ static void sid_reset(void) {
     out_dc_r = 0.0f;
     d418_writes_this_frame = 0;
     d418_writes_last_frame = 0;
-    last_digi_sample = 0.0f;
     update_filter_coeffs();
 }
 
@@ -471,7 +469,6 @@ static void sid_generate_sample(float *out_l, float *out_r) {
     if (voice_mute_mask & 0x08) {
         digi_ac = 0.0f;
     }
-    last_digi_sample = digi_ac;
 
     // Smooth master volume slightly for the 3 analog voices when digi-drums are active
     // so rapid $D418 drum bit-banging doesn't chop sustained SID chords unnaturally
@@ -952,7 +949,6 @@ WASM_EXPORT float*   wasm_get_scope_ptr(int ch) {
     if (ch < 0 || ch > 3) ch = 3;
     return voice_scope[ch];
 }
-WASM_EXPORT uint32_t wasm_get_scope_write_pos(void) { return scope_write_pos; }
 
 WASM_EXPORT void wasm_set_cpu_state(uint16_t pc, uint8_t a, uint8_t x, uint8_t y, uint8_t sp, uint8_t p) {
     cpu_pc = pc;
