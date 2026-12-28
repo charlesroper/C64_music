@@ -89,20 +89,21 @@ Deployments are identified by Calendar Versioning (`YYYY.MM.DD` or `YYYY.MM.DD.M
 
 ---
 
-## 7. Documentation and Dev Blog Synchronization
+## 7. Documentation and Dev Log Synchronization
 
-**Rule 7.1 (Dual-Document Lockstep)**:
-* Feature additions, behaviour-changing defect fixes, workflow scripts, or new test files must update `README.md` and `NARRATIVE.md` simultaneously.
-* Pixel, spacing and other routine corrections that change no documented behaviour, plus test-only hardening in existing `tests/*.test.mjs` files (and keeping their `README.md` summaries current), are exempt from `NARRATIVE.md` updates.
-* Every `tests/*.test.mjs` file must be documented in `README.md`.
-**Rule 7.2 (Milestone Dev Blog Entries)**:
-* Append dated entries (`### DD Month YYYY: title`) to Section 8 of `NARRATIVE.md` only when wrapping up a parent spec or when requested, not automatically per sub-issue or `/implement` ticket.
-* Commit code changes first, then write the Section 8 entry linking those commit SHAs so every entry ships with valid commit links in one commit.
-* Exclude routine maintenance, chores, pixel or spacing corrections, test-only hardening, and CalVer version bumps from the dev blog.
+**Rule 7.1 (Four-Document Ownership)**:
+* `README.md` is the front door: plain-English hook, six-file music overview, focused workbench highlights, shipped control coverage (inside expandable `<details>`), and local server quick start.
+* `NARRATIVE.md` is **THE STORY** essay. Update it only when the historical or architectural story changes. Routine pixel or spacing fixes, workflow script updates, and test-only hardening are exempt from `NARRATIVE.md` updates.
+* `CONTRIBUTING.md` holds developer setup, local hook installation, the automated test suite inventory (every `tests/*.test.mjs` file), linting and formatting, WebAssembly rebuilds, and Calendar Versioning deployment procedures. Update `CONTRIBUTING.md` whenever a test file, script, or contributor workflow step changes.
+* `DEVLOG.md` holds the chronological commit-by-commit build history.
+**Rule 7.2 (Milestone Dev Log Entries)**:
+* Append dated entries (`### DD Month YYYY: title`) to `DEVLOG.md` only when wrapping up a parent spec or when requested, not automatically per sub-issue or `/implement` ticket.
+* Commit code changes first, then write the `DEVLOG.md` entry linking those commit SHAs so every entry ships with valid commit links in one commit.
+* Exclude routine maintenance, chores, pixel or spacing corrections, test-only hardening, and CalVer version bumps from `DEVLOG.md`.
 **Rule 7.3 (Documentation Accuracy)**:
 * Name a control by its visible label. When the accessible name differs, say so explicitly.
-* A Section 8 entry must describe only verified changes present in its linked commits.
-* Give each UI concept one term and one explanation. Do not repeat the same facts across Sections 3 and 5.
+* A `DEVLOG.md` entry must describe only verified changes present in its linked commits.
+* Give each UI concept one term and one explanation. Follow `docs/agents/writing-policy.md` for reader tiers, progressive disclosure, glossary splits, and Stage 2 verification.
 
 ---
 
