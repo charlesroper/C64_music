@@ -1,18 +1,31 @@
-# Galway 2664: Commodore 64 audio workbench and assembly sources
+# Galway 2664
 
-[Live web player](https://charlesroper.github.io/C64_music/) | [The story: history, architecture and assembly](NARRATIVE.md) | [Martin Galway's original repository](https://github.com/MartinGalway/C64_music)
+Play, watch and edit Martin Galway's original 1985-87 Commodore 64 game music in your web browser.
 
-Galway 2664 is a browser-based Commodore 64 audio workbench and 6502 cross-assembler for Martin Galway's Ocean Software game music (1985-87).
+![Desktop web player running Wizball with the C64 text monitor in the centre, four live waveform cards below it, the source-file list on the left and highlighted 6502 code on the right.](assets/screenshots/workbench-wizball-hero.png)
 
-It compiles Galway's original assembly source code in the browser and runs it clock by clock inside a WebAssembly 6510 and SID emulator. Play all 73 tracks and sound effects without a desktop emulator. Edit and reassemble the code while it plays.
+*Galway 2664 running Wizball (1987) in the browser: the live monitor, waveform scopes and original source code run side by side.*
 
-The workbench recreates Galway's live debugging screen. In his original sound drivers, Galway wrote internal music engine diagnostics directly into Commodore 64 text screen RAM at `$0400`. The C64 Monitor decodes this 1,000-character telemetry block with authentic C64 character ROM glyphs.
+**[Open the live web player](https://charlesroper.github.io/C64_music/)** | [The music](#the-music) | [Explore the workbench](#explore-the-workbench) | [Controls](#workbench-controls) | [Run locally](#run-the-player-locally) | [Read THE STORY](NARRATIVE.md)
 
-Galway published his original source files on GitHub in April and May 2026. The repository was forked in October 2026 and built using Gemini 4 Argon and 3.8 Flash in Google Antigravity CLI and DeepSeek v4.1 Flash in OpenCode.
+Galway 2664 compiles Martin Galway's original Ocean Software music code live in the browser and runs it on a simulated Commodore 64 (C64). Listen to all 73 tracks and sound effects with no downloads or setup, watch the sound chip work in real time, and edit the code while the music plays.
 
-Read [NARRATIVE.md](NARRATIVE.md) or click **THE STORY** in the player for the historical context, hardware architecture and build log.
+## The music
 
-## Martin Galway's release note (14 April 2026)
+Martin Galway published his original C64 music source files on GitHub in April and May 2026. This workbench assembles and plays all six music files:
+
+| Source file | Game | Year | Tracks | Signature trick |
+| --- | --- | --- | --- | --- |
+| `wizball.asm` | Wizball | 1987 | 10 (9 music, 1 SFX) | Variable-speed timing up to `200Hz`, fast arpeggios and a live text monitor in screen memory. |
+| `arkanoid.asm` | Arkanoid | 1987 | 18 (6 music, 12 SFX) | Opening jingle and arcade sound effects (the arcade original had no in-game music). |
+| `arkadrum.asm` | Arkanoid (digi-drums) | 1987 | 4 (2 music, 2 SFX) | Real-time drums made by pulsing the sound chip's master volume control. |
+| `gameover.asm` | Game Over | 1987 | 18 (5 music, 13 SFX) | Rock drum backing streamed from short digitised samples stored inside the code. |
+| `greenberet.asm` | Green Beret (Rush'n Attack) | 1986 | 20 (12 music, 8 SFX) | Title march, sirens, a five-part victory suite and eight sound effects. |
+| `rambload.asm` | Rambo: First Blood Part II (loader) | 1985 | 3 (2 music, 1 SFX) | Cassette and disk loading music with a hidden morse code message. |
+
+A seventh text file, `ocean_assembler_directives.txt`, holds Galway's 2026 notes on Ocean Software's in-house syntax rules. All seven original files remain unchanged in this repository.
+
+### Martin Galway's release note (14 April 2026)
 
 > Music source files from 1980's Commodore 64 games
 >
@@ -20,107 +33,93 @@ Read [NARRATIVE.md](NARRATIVE.md) or click **THE STORY** in the player for the h
 >
 > -Martin Galway April 14th 2026
 
-## Original assembly sources
+## Explore the workbench
 
-* `wizball.asm` (composed 10 February to 23 April 1987): The peak implementation of Galway's first-generation sound driver (an architecture he evolved at Ocean from 1984 to mid-1987), featuring a 200Hz fractional raster clock, fast arpeggios and a live `$0400` telemetry monitor.
-* `arkanoid.asm` (composed 23 January to 6 February 1987): Arcade conversion soundtrack (composed with Taito) containing the opening jingle and in-game sound effects. The arcade original had no in-game background music.
-* `arkadrum.asm` (completed 5 February 1987): Real-time algorithmic drum synthesis through the SID master volume register (`$D418`). Written as a companion overlay to run alongside `arkanoid.asm` in memory.
-* `gameover.asm` (composed 10 February to 9 July 1987): Title theme, Game Over tune and sound effects, featuring rock drum accompaniment streamed from embedded 4-bit digitised PCM samples via a 50Hz raster interrupt.
-* `greenberet.asm` (completed 5 April 1986): Arcade conversion soundtrack (composed with Konami) containing the title march, siren cues, high-score and completion themes, a five-part victory suite and eight sound effects. It contains game audio only and no loader music.
-* `rambload.asm` (completed 12 November 1985): Ocean loader music for Rambo (First Blood Part II), featuring Galway's secret Morse code transmitter. It contains cassette and disk loading music only, not the in-game soundtrack.
-* `ocean_assembler_directives.txt`: Galway's 2026 notes on the syntax and directives of Ocean Software's in-house 6502 cross-assembler (`ORG`, `ENT`, `DFS`, `DFB`, `DFW`, `DFM`, `DFH`, `DFL`, `DSP`, `DFC`, `EQU`, `ADD`, `SUB`).
+Every panel in Galway 2664 shows a different angle on the running 1980s music program.
 
-## How the workbench works
+### See inside the C64 monitor
 
-* **Boot Sequence and Boot Handoff** (`src/boot_sequence.js`, `src/boot_handoff.js`, `src/tape_loading_sound.js`): Every full page load opens on a full-screen C64 CRT, with a power-on flash, the exact BASIC screen, typed `LOAD""`, a PRESS PLAY ON TAPE gate and a `GALWAY 2664` tape loader for Wizball. **Boot Handoff** coordinates gate activation, background assembly prewarm, **Player Engine** audio preparation, first-frame telemetry readiness through a cancellable `waitBeforeFade` handle and initial **Load Target** startup. **Tape Loading Sound** (`assets/c64_loading_noise.m4a`) subscribes directly to **Audio Lifecycle** readiness so delayed touch unlocks play cleanly and `stop()` disarms before unlock. The boot-pending state stays in the static HTML, so the boot screen is visible from first paint and Firefox never flashes the workbench. Normal completion starts audio, then crossfades the boot overlay into the workbench over 2.4 seconds. `?skipBoot=1` and reduced motion use a static immediate mode that reveals the workbench from first paint and starts paused.
-* **Cross-assembler and source index** (`src/ocean_assembler.js`, `src/source_index.js`): Parses Galway's source text and Ocean's directives in the browser with no external dependencies. It resolves symbols in three passes, outputs a 64KB memory image with line-to-address maps and indexes symbols and lines for search and navigation.
-* **WebAssembly 6510 and SID core** (`src/wasm/c64_engine.c`): Emulates the MOS 6510 CPU, the VIC-II raster timer (63 cycles per line on PAL, 65 on NTSC) and the MOS 6581/8580 SID synthesiser in freestanding C. It runs Galway's 200Hz polled raster loop alongside a 50Hz VIC-II interrupt harness for the drum drivers in `arkadrum.asm` and `gameover.asm`. The audio path uses a 2x-oversampled Chamberlin state-variable filter, a 15Hz high-pass filter modelled on the C64 motherboard output capacitor and a cubic soft saturation curve (`soft_saturate`).
-* **Engine Core** (`src/engine_core.js`): Wraps the WebAssembly instance, the six game loader adapters (`GAME_LOADERS`), audio rendering and telemetry collection behind an ordered message interface (`init`, `loadTrack`, `play`, `pause`, `setHardwareOptions`, `injectKey`, `requestTelemetry`). The same core runs inside the browser `AudioWorkletProcessor` (`src/audio_worklet.js`) and in-thread for Node.js tests.
-* **Audio Lifecycle, Player Engine and telemetry pool** (`src/audio_lifecycle.js`, `src/player_engine.js`, `src/audio_worklet.js`, `src/telemetry_buffer.js`, `src/assembly_worker.js`): **Audio Lifecycle** owns the single active `AudioContext` for the session, managing capture-phase gesture unlock with auto-detach when running, option-rejection fallback, `navigator.audioSession.type`, subscriber notifications and clean context replacement on Audio mode switches. **Player Engine** keeps the assembler and source index on the main thread, resolves Audio mode (`playback` or `interactive`) with `Stored Audio Mode` persistence in `localStorage`, consumes **Audio Lifecycle** directly, sends compiled bytecode to the worklet over a `MessagePort` and recycles a pool of six transferable `ArrayBuffer` snapshots so telemetry crosses threads without allocation pauses. It prewarms all six assemblies, plus the Arkanoid payload, in a module Web Worker during the Boot Sequence.
-* **C64 character ROM** (`src/c64_charset.js`): Decodes 8x8 bitmap glyphs for all 256 C64 character ROM codes and renders Galway's `$0400` screen memory onto the CRT canvas. Most sources display light grey text; `greenberet.asm` mixes medium grey, light grey and white, and `rambload.asm` uses a custom colour HUD.
-* **Workbench UI and catalogue** (`src/workbench_view.js`, `src/app.js`, `src/main.js`, `src/tracks_catalog.js`, `src/markdown.js`): Composes the startup pipeline in `bootWorkbench` and mounts the UI behind `createWorkbenchView`, including the `$D020` border raster profiler, four-channel oscilloscopes, a full-width SID register strip with V1, V2, V3 and Filter + Drums groups in balanced rows of four, two or one and register cells that stretch between 18px and 34px, live assembly tracking that follows each voice's program counter (`PC0` to `PC2`, `seqPC`), in-browser code editing with live hot-reload, metadata for all 73 tracks and the story modal.
+When Galway wrote these sound drivers, he displayed live debugging numbers directly on the C64 text screen (`$0400`). The **C64 Monitor** renders those characters with authentic C64 letter shapes, and the **HUD row guide** overlays plain-English labels for each row while `$D020` border stripes measure how much processor time the music uses.
+
+![Close-up of the black C64 text monitor filled with grey characters, horizontal white timing stripes along the outer border and blue guide tags marking rows 0, 1, 3, 6, 9, 12, 15, 17, 19, 21 and 24.](assets/screenshots/c64-monitor-hud-guide.png)
+
+*Martin Galway wrote live engine diagnostics straight into C64 screen memory. Turning on the HUD row guide labels every row while the sound driver plays.*
+
+### Watch the sound chip work
+
+The C64's sound chip (the SID, short for Sound Interface Device) plays three musical voices plus a shared filter. The **Oscilloscopes Panel** draws each waveform live alongside the **SID Register Strip**, a row of hexadecimal numbers showing every setting written to the chip (`$D400` to `$D418`).
+
+![Four live cards showing cyan, pink and amber square-wave traces for voices 1 to 3 alongside a green low-pass filter waveform, above a full-width strip of hexadecimal register values from $D400 to $D418.](assets/screenshots/oscilloscopes-sid-registers.png)
+
+*Watch each sound channel draw its waveform in real time while the hexadecimal strip tracks the values sent to the C64's sound chip.*
+
+### Edit Galway's code while it plays
+
+The **Source Viewer** follows the active line of each musical voice inside Galway's original source text. Change a note or pitch bend directly in the browser while the music plays, and hear the result inside the simulated C64 seconds later.
+
+![Dark code panel displaying lines 1936 to 1976 of gameover.asm with line 1956 at $3046 highlighted in cyan, a symbol dropdown, a search box and four voice chips with V1 selected.](assets/screenshots/source-viewer-live.png)
+
+*Live playback highlights each voice's current line inside Martin Galway's original source code. Switch to Edit source to change a line and reassemble on the spot.*
+
+#### Try a 30-second Wizball edit
+
+1. Click **Edit source** above the source viewer (or tap the **Source** tab on mobile) while `wizball.asm` **Title Screen (1987)** is loaded.
+2. Find label `TITLE0` near line 3520 and change `DFL 58,32` on line 3525 to `DFL 70,32` (one octave higher) or `DFL 34,32` (deep sub-bass):
+
+   ```asm
+   TITLE0         DFL FLoad,VRC
+                  DFW TD00
+                  DFL Master
+                  DFL Filter
+                  DFW TC00
+                  DFL 70,32 ; was 58,32
+   ```
+
+3. Optional: find label `TD00` near line 3448 and change its bend values to `+600,-600,+600,+600` to exaggerate the pitch wobble (or `+0,+0,+0,+0` to flatten it).
+4. Select **Assemble and run**.
+
+The status badge reports `Assembled and playing` and Wizball restarts with your edit. If you introduce a syntax error, the badge reports `Assembly failed:` with the error detail and keeps your edited text open so you can fix it and run again.
+
+### Switch to Winamp Edition
+
+Open the top-right menu and select **Llama's ass edition** to restyle the workbench after the classic late-1990s Winamp 2 player. Layout and controls stay identical, and your choice persists in `localStorage` under `galway2664.winampTheme.v1`.
+
+![The full workbench restyled with grey Winamp 2 bevelled panels, gold pinstripe titlebars, pixel headings, a green-to-red drum boost slider and green-to-red waveform traces during Wizball playback.](assets/screenshots/winamp-edition.png)
+
+*Switch to Winamp Edition ("Llama's ass edition") from the top-right menu for a classic 1990s player look with the same layout and controls.*
 
 ## Workbench controls
 
-* **Transport.** **Previous track**, **Play** or **Pause**, **Restart**, **Next track** and **Fast-forward 4x** drive playback. Shortcut hints use the form `(press <key>)`.
-* **Tracks and voices.** The **All**, **Music** and **SFX / drums** pills filter the tune list. Each voice card has **M** (mute) and **S** (solo) buttons; assistive technology reads **Mute voice 1** to **Mute voice 3** and **Solo voice 1** to **Solo voice 3**. The filter and digi-drum card has **DIGI M** (mute digi drums).
-* **Source.** **Edit source** opens the editor and **View source** returns to the read-only view. **Assemble and run** reassembles the active file and hot-reloads it. The V1, V2, V3 and DRM chips each show four states: a grey dot when disabled, a coloured dot when enabled, a neutral highlight when selected and a coloured border when following. Tapping an unselected chip selects it and turns following on, tapping the selected chip toggles following on or off, and **Follow voice** stays synchronised with that toggle. **Jump to symbol or label** and **Search source** navigate the active file, and **Ocean assembler docs** opens the directive reference.
-* **Hardware.** **SID chip** switches between the 6581 and 8580. **Audio mode** switches between **Playback** and **Interactive**. **Drum boost (`$D418`)** sets the digi-drum level. **HUD row guide** and **CRT scanlines** control the monitor overlays.
-* **Winamp Edition.** Open the top-right workbench menu and select **Llama's ass edition** to switch the workbench to a classic Winamp 2 look without changing layout: gunmetal bevels, gold pinstripe titlebars, black playlist wells with phosphor-green tracks and royal-blue selection, a green-to-red drum boost slider, green-to-red oscilloscope traces and metallic bevel buttons with embedded green LED indicators. The Pixelify Sans pixel font styles its titles, labels, controls, readouts and badges; it is self-hosted under `assets/fonts/` with its `OFL.txt` licence file. Playlists, the source viewer, help text and prose keep Arial. The same button becomes **Galway 2664 edition** while the theme is active. The choice persists across reloads in `localStorage` under `galway2664.winampTheme.v1`.
-* **C64 key injection.** The **Inject C64 key** bar sends PETSCII keystrokes to the running routine.
-* **Mobile tabs.** **All panels**, **Monitor**, **Tunes** and **Source** switch the visible panels on narrow screens.
+<details>
+<summary>Show the full list of shipped buttons, toggles, shortcuts and panels</summary>
 
-## Run the player locally
+- **Transport:** **Previous track**, **Play** or **Pause**, **Restart**, **Next track** and **Fast-forward 4x** control playback. Shortcut hints appear as `(press <key>)`.
+- **Tracks and voices:** the **All**, **Music** and **SFX / drums** pills filter the tune list. Each voice card has **M** (mute) and **S** (solo) buttons; screen readers announce **Mute voice 1** to **Mute voice 3** and **Solo voice 1** to **Solo voice 3**. The filter and digi-drum card has **DIGI M** (mute digi drums).
+- **Source:** **Edit source** opens the editor and **View source** returns to read-only view. **Assemble and run** compiles the active file and restarts it live. The `V1`, `V2`, `V3` and `DRM` chips show four states: a grey dot when disabled, a coloured dot when enabled, a neutral highlight when selected and a coloured border when following. Clicking an unselected chip selects it and enables following; clicking the selected chip toggles following on or off, kept in sync with **Follow voice**. **Jump to symbol or label** and **Search source** navigate the active file, and **Ocean assembler docs** opens the syntax reference.
+- **Hardware:** **SID chip** switches between the 6581 (1982) and 8580 (1987). **Audio mode** switches between **Playback** and **Interactive**. **Drum boost (`$D418`)** sets the digi-drum level. **HUD row guide** and **CRT scanlines** toggle the monitor overlays.
+- **Winamp Edition:** open the top-right workbench menu and select **Llama's ass edition** for the Winamp 2 look (gunmetal bevels, gold pinstripe titlebars, phosphor-green tracks with royal-blue selection, green-to-red drum boost slider and oscilloscope traces, and metallic bevel buttons with green LEDs). It uses self-hosted Pixelify Sans under `assets/fonts/` (with `OFL.txt`) for titles, labels, controls, readouts and badges; prose and source code keep Arial. While active, the menu item reads **Galway 2664 edition**.
+- **C64 key injection:** the **Inject C64 key** bar sends simulated PETSCII keystrokes into the running routine.
+- **Mobile tabs:** **All panels**, **Monitor**, **Tunes** and **Source** switch visible panels on narrow screens.
 
-Browsers block WebAssembly modules and `.asm` source fetches over `file://` URLs. Serve the repository over HTTP using Node.js 18+ or Python 3.6+. No package installation or build step is required to run the player.
+</details>
 
-1. Clone the repository and enter the directory:
+## Deep dive: hardware, audio delay and internals
 
-   ```bash
-   git clone https://github.com/charlesroper/C64_music.git
-   cd C64_music
-   ```
-
-2. Start a static HTTP server from the repository root with Node.js:
-
-   ```bash
-   npx serve .
-   ```
-
-   Or start one with Python:
-
-   ```bash
-   python3 -m http.server 8080
-   ```
-
-3. Open `http://localhost:8080` (or the port printed by your server) in your browser and click **PLAY**.
-
-The first load runs the C64 Boot Sequence and ends with Wizball playing. Add `?skipBoot=1` to bypass the boot and land on the workbench with Wizball loaded paused.
-
-### Stats for Nerds
-
-* Click **STATS FOR NERDS** in the header to show or hide the live audio and main-thread frame-timing readout.
-* Append `?audioDebug=1` to the URL to open the same overlay on load.
-* Click **?** in the overlay title row to expand a scrollable plain-English guide. Each metric gains a description under its value, except the Events row, which reuses its group description. The guide defines the engine as worklet (normal) or in-thread (fallback). The expanded guide has a flush, frosted title bar and a circular help button. Click **×** to return to the compact overlay.
-* The overlay groups Context, Latency, Process, Deadlines, Telemetry and Events. Each group has its own colour and left border. Text titles remain, so colour is not the only cue.
-* Values are health-coded: green is normal, amber is under pressure and red is bad. A dot repeats the state. The expanded guide carries the legend. Group titles keep their category colours.
-* Health uses the 2.67ms callback budget, frame work limits, deadline counts, drop counts and output latency. Cumulative totals and unlisted values stay neutral because they mix old and current events.
-* Each metric is one label and value unit. Whole units wrap on narrow screens, so a value never drops below its label.
-* A **window** is 375 `process()` calls, about one second. Window values reset.
-* A **peak** is the worst value since page load. Peaks survive window resets and audio-context restarts.
-* **Late** means a callback finished over the 2.67ms budget. **Missed** means the browser dropped a 128-frame audio block entirely.
-* **Drops** means a telemetry snapshot was dropped because no telemetry buffer was free. Audio is unaffected.
-* The Process group reports window max and session peak for audio render, telemetry pack, message post, gain application and main-thread frame work.
-* The Deadlines group reports late blocks and missed quanta as cumulative totals, current-window counts and session peaks.
-* The Telemetry group reports cumulative, windowed and peak telemetry drops.
-* `out` is total output delay, not the callback buffer. Very low values can cause clicks. See [Audio delay and clean playback](docs/audio-latency.md), the [browser verification guide](docs/agents/browser-verification.md) and the [Firefox latencyHint research](docs/research/firefox-audiocontext-latencyhint.md).
-* The Stats latency mode help links to the audio delay guide. The link has visible text, **Audio delay help**, and works from the keyboard.
-
-### Telemetry rate
-
-* Telemetry runs at a fixed `62.5Hz`.
-* The six-buffer telemetry pool absorbs the update rate.
-* The earlier `30Hz` option and the stop-snapshot debug flags are removed.
+<details>
+<summary>Audio mode, Firefox buffer fix and Stats for Nerds</summary>
 
 ### Audio mode
 
-* Toggle **Audio mode** between **Interactive** and **Playback**.
-* **Playback** is the default. On Chromium it asks for a larger buffer, reports about 192ms and played cleanly in testing. Use it when clean audio matters more than delay.
-* **Interactive** is the opt-in lower-latency choice. On Chromium it reports about 16ms and is more likely to crackle. It keeps the source follow closer to the sound.
-* Changing mode closes and recreates the audio context and reloads the current track, so audio stops briefly.
-* The app remembers your choice in `localStorage` under `galway2664.audioMode.v1`. It does not use cookies.
-* Append `?latency=interactive` or `?latency=playback` to override the stored choice for one load. A URL override is not saved.
-* The SID chip and Audio mode controls each have a **?** help icon. Each button opens a non-modal help panel with the full explanation and a close icon. On phones the panel is a bottom sheet; on wider screens it anchors near the button and stays inside the viewport.
-* The SID chip panel covers the 1982 and 1987 chips and the filter difference. Its summary notes that most Galway tracks were written for the 6581.
-* The Audio mode panel covers the buffer, the 0.2-second playback delay, the interactive crackle risk and the Firefox setting. It explains that all live readouts lead the sound, including the monitor, oscilloscopes, register readouts and source follow.
-* The Audio mode panel links **Firefox buffer setting** to the Firefox section of [the audio delay guide](docs/audio-latency.md#firefox) in a new tab. Following it does not change the mode.
-* Firefox ignores Audio mode. Use the **Firefox buffer setting** below.
+- Toggle **Audio mode** between **Playback** (default) and **Interactive**.
+- **Playback** requests a larger buffer on Chromium (about 192ms output delay) for clean audio.
+- **Interactive** requests a smaller buffer on Chromium (about 16ms output delay) so source following tracks the sound more closely, but it is more likely to crackle.
+- Changing mode closes and recreates the audio context and reloads the current track, pausing audio briefly. Your choice persists in `localStorage` under `galway2664.audioMode.v1`.
+- Append `?latency=interactive` or `?latency=playback` to override the mode for one page load without saving it.
+- The **?** buttons beside **SID chip** and **Audio mode** open non-modal help panels (bottom sheets on phones, anchored panels on wider screens) explaining the 6581/8580 filter difference, audio buffers and the Firefox setting.
 
-### Audio delay and clean playback
+### Firefox buffer setting
 
-[Audio delay and clean playback](docs/audio-latency.md) explains buffers and the Firefox setting in plain English.
-
-Measurements in testing are below.
+Firefox ignores `latencyHint` and asks Android for minimum latency. Measurements from a Samsung Galaxy A16 (Firefox Nightly and Chromium 153):
 
 | Browser and mode | `out` | Result |
 | --- | --- | --- |
@@ -130,65 +129,71 @@ Measurements in testing are below.
 | Firefox, 2048-frame buffer | about 11ms | pops |
 | Firefox, 4096-frame buffer | about 190ms | clean |
 
-* **Chromium:** keep **Audio mode** on **Playback**. Use **Interactive** only if low latency matters more than the crackles.
-* **Firefox:** Audio mode does nothing. Firefox discards `latencyHint` and asks Android for minimum latency.
-* **Why `4096` works:** Android's audio backend switches to the deep-buffer path above 4,000 frames. `2048` stays in low-latency mode and does not enlarge the buffer.
-* **Firefox Beta and Nightly:** `about:config` is available. Follow the steps below.
-* **Firefox stable:** `about:config` is hidden. The same editor may open at `chrome://geckoview/content/config.xhtml`. That route is unsupported and can change between builds. Test it before relying on it. Otherwise use Chromium playback or install Beta or Nightly.
-
-**Firefox Beta or Nightly:**
+Android switches to its deep-buffer path above 4,000 frames, so `4096` works where `2048` does not. On Firefox Beta or Nightly:
 
 1. Open `about:config`.
 2. Tap **+**.
 3. Add `media.cubeb_latency_mtg_frames` as a **Number**.
 4. Set `4096`.
 5. Force-stop Firefox and reopen it.
-6. Confirm Stats shows `out` around 190ms.
+6. Confirm **Stats for Nerds** shows `out` around 190ms.
 
-* A value of `2048` did not help on the test device. `out` stayed around 11ms and the pops remained.
-* **What the setting means:** `media.cubeb_latency_mtg_frames` is Firefox's MediaTrackGraph audio batch size. `mtg` means MediaTrackGraph. The value is in frames, not milliseconds. At 48kHz, 4096 frames is about 85ms of sound. Stats can report `out` around 190ms because the phone adds more buffering.
-* Firefox is adding `latencyHint` support in [Bug 2020377](https://bugzilla.mozilla.org/show_bug.cgi?id=2020377). When it lands, **Playback** may work on Firefox without this preference. It has not landed yet.
-* Measurements come from a Samsung Galaxy A16 using Firefox Nightly and Chromium 153. Results vary by device, Android version and browser build. A faster device may play cleanly with a smaller buffer.
-* Clean playback carries a delay of about 190ms. The source viewer follow leads the sound by roughly the same amount.
-* The [Firefox latencyHint research](docs/research/firefox-audiocontext-latencyhint.md) records the source links for the WebIDL, MediaTrackGraph, Android threshold and `about:config` findings.
+See [Audio delay and clean playback](docs/audio-latency.md) and the [Firefox latencyHint research](docs/research/firefox-audiocontext-latencyhint.md) for details and [Bug 2020377](https://bugzilla.mozilla.org/show_bug.cgi?id=2020377). On Firefox stable, `about:config` is hidden (`chrome://geckoview/content/config.xhtml` may open it, but that path is unsupported).
 
-## Edit and reassemble music live
+### Stats for Nerds
 
-You can modify any track's assembly code in the browser and hear the changes immediately in running Commodore 64 memory.
+- Click **STATS FOR NERDS** in the header (or append `?audioDebug=1` to the URL) to show live audio and main-thread timing.
+- Click **?** in the overlay title row for a plain-English guide to every metric. Click **×** to return to the compact readout.
+- Groups cover Context, Latency, Process, Deadlines, Telemetry and Events, each with a category colour and text title.
+- Health states use green (normal), amber (under pressure) and red (bad), paired with a dot, against the 2.67ms callback budget, frame work limits, deadline counts, drop counts and output latency.
+- A **window** is 375 `process()` calls (about one second). A **peak** is the worst value since page load and survives resets.
+- **Late** means a callback exceeded 2.67ms. **Missed** means a 128-frame audio block was dropped. **Drops** means a telemetry snapshot was dropped because the six-buffer pool was full (audio is unaffected).
+- Telemetry runs at a fixed `62.5Hz`. `out` is total output delay, not the callback buffer. See [Audio delay and clean playback](docs/audio-latency.md) and the [browser verification guide](docs/agents/browser-verification.md).
 
-### Quick example: customise the Wizball title theme
+</details>
 
-To test a live code modification, use the default startup track (`wizball.asm`, **Title Screen (1987)**):
+<details>
+<summary>How the workbench works under the hood</summary>
 
-1. Click **Edit source** above the source viewer (or the **Source** tab on mobile) to switch from the read-only source view to an editable text area.
-2. Make a sample edit in `wizball.asm`:
+- **Boot Sequence and Boot Handoff** (`src/boot_sequence.js`, `src/boot_handoff.js`, `src/tape_loading_sound.js`): opens on a full-screen C64 CRT with typed `LOAD""`, a press-play gate and a `GALWAY 2664` tape loader for Wizball. **Boot Handoff** coordinates gate activation, background assembly prewarm, **Player Engine** startup, first-frame readiness (`waitBeforeFade`) and the initial **Load Target**. **Tape Loading Sound** (`assets/c64_loading_noise.m4a`) follows **Audio Lifecycle** readiness. Add `?skipBoot=1` (or enable reduced motion) to skip straight to the paused workbench.
+- **Cross-assembler and Source Index** (`src/ocean_assembler.js`, `src/source_index.js`): parses Galway's source text and Ocean directives in three passes with zero external dependencies, producing a 64KB memory image, line-to-address maps and searchable indexes.
+- **WebAssembly 6510 and SID core** (`src/wasm/c64_engine.c`): freestanding C emulator for the MOS 6510 CPU, VIC-II raster timer (63 cycles per line on PAL, 65 on NTSC) and MOS 6581/8580 SID chip. Runs Galway's `200Hz` polled loop alongside a `50Hz` VIC-II interrupt harness for `arkadrum.asm` and `gameover.asm`, with a 2x-oversampled Chamberlin state-variable filter, `15Hz` motherboard high-pass filter and cubic soft saturation (`soft_saturate`).
+- **Engine Core** (`src/engine_core.js`): wraps the WebAssembly module, the six game **Loader Adapters** (`GAME_LOADERS`), audio rendering and telemetry collection behind an ordered message interface (`init`, `loadTrack`, `play`, `pause`, `setHardwareOptions`, `injectKey`, `requestTelemetry`). The same core runs in the browser `AudioWorkletProcessor` (`src/audio_worklet.js`) and in-thread for Node.js tests.
+- **Audio Lifecycle, Player Engine and telemetry pool** (`src/audio_lifecycle.js`, `src/player_engine.js`, `src/audio_worklet.js`, `src/telemetry_buffer.js`, `src/assembly_worker.js`): **Audio Lifecycle** owns the single active `AudioContext`. **Player Engine** keeps assembly and indexing on the main thread, resolves **Audio mode**, transfers compiled bytecode over a `MessagePort`, recycles six transferable `ArrayBuffer` **Telemetry Snapshots** and prewarms all six assemblies plus the Arkanoid payload in a module Web Worker.
+- **C64 character ROM** (`src/c64_charset.js`): decodes 8x8 bitmap glyphs for all 256 C64 character codes and draws `$0400` screen RAM onto the canvas.
+- **Workbench View and catalogue** (`src/workbench_view.js`, `src/app.js`, `src/main.js`, `src/tracks_catalog.js`, `src/markdown.js`): composes startup in `bootWorkbench` and mounts the UI behind `createWorkbenchView`, including the `$D020` border profiler, four-channel oscilloscopes, the balanced **SID Register Strip** (register cells 18px to 34px), live voice-tracking code highlights, metadata for all 73 tracks and **THE STORY** modal.
 
-   * **Opening pitch (line 3520):** Find label `TITLE0` and change `DFL 58,32` on line 3525 to `DFL 70,32` (an octave up) or `DFL 34,32` (deep sub-bass):
+</details>
 
-     ```asm
-     TITLE0         DFL FLoad,VRC
-                    DFW TD00
-                    DFL Master
-                    DFL Filter
-                    DFW TC00
-                    DFL 70,32 ; was 58,32
-     ```
+## Run the player locally
 
-   * **Pitch bend and vibrato (line 3448):** Find label `TD00` and exaggerate the bend offsets (or set them to `+0,+0,+0,+0` to flatten the bend completely):
+Browsers block WebAssembly and `.asm` fetches over `file://` URLs. Serve the repository over HTTP with Node.js 18+ or Python 3.6+ (no install or build step is required).
 
-     ```asm
-     TD00           DFW +600,-600,+600,+600 ; was +25,-25,+25,+10
-     ```
+1. Clone the repository and move into it:
 
-3. Select **Assemble and run**.
+   ```bash
+   git clone https://github.com/charlesroper/C64_music.git && cd C64_music
+   ```
 
-The in-browser cross-assembler parses the Ocean directives, resolves symbols in three passes and sends the updated 64KB memory image to the running sound core. The status badge confirms `Assembled and playing` and the active track restarts with your changes. If your edits contain syntax errors, the badge reports `Assembly failed:` with the error detail, keeps the editor open with your unsaved text and shows recovery guidance (`Fix the source, then select Assemble and run.`).
+2. Start a local HTTP server from the repository root with Python (or run `npx serve .`):
 
-## Contributing
+   ```bash
+   python3 -m http.server 8080
+   ```
 
-Developer setup, local Git hooks, the automated test suite inventory, linting, headless browser checks, WebAssembly rebuilds and Calendar Versioning deployment procedures live in [CONTRIBUTING.md](CONTRIBUTING.md). The chronological commit-by-commit build history lives in [DEVLOG.md](DEVLOG.md).
+3. Open `http://localhost:8080` in your browser and select **Play**.
+
+Add `?skipBoot=1` to bypass the C64 **Boot Sequence** and land directly on the paused workbench.
+
+## Read more
+
+- **[THE STORY (`NARRATIVE.md`)](NARRATIVE.md):** how Martin Galway bent the C64 sound chip in 1985-87, how the browser workbench runs his code live and his own words from the source files.
+- **[Contributing guide (`CONTRIBUTING.md`)](CONTRIBUTING.md):** developer setup, Git hooks, test inventory, linting, WebAssembly rebuilds and Calendar Versioning releases.
+- **[Development log (`DEVLOG.md`)](DEVLOG.md):** chronological commit-by-commit build history.
+
+Galway's original files were forked in October 2026 and this workbench was built using Gemini 4 Argon and 3.8 Flash in Google Antigravity CLI and DeepSeek v4.1 Flash in OpenCode.
 
 ## Licence and credits
 
-* Original music and 6502 assembly code: Copyright (C) Martin Galway, published under the GNU General Public License v3.0 (GPL-3.0).
-* WebAssembly emulator, cross-assembler and workbench interface: GNU General Public License v3.0 (GPL-3.0). See [LICENSE](LICENSE).
+- Original music and 6502 assembly code: copyright (C) Martin Galway, licensed under GNU General Public License v3.0 (GPL-3.0).
+- WebAssembly emulator, cross-assembler and workbench interface: GNU General Public License v3.0 (GPL-3.0). See [LICENSE](LICENSE).
