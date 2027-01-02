@@ -1495,6 +1495,11 @@ test("Stats help mode expands descriptions and closes back to compact", () => {
     assert.equal(button.getAttribute("aria-expanded"), "false");
     assert.equal(button.classList.contains("statsPanel-helpToggle-isExpanded"), false);
     assert.ok(!overlay.element.classList.contains("statsPanel-isHelp"));
+    const countCloseIcons = () =>
+      [...overlay.element.querySelectorAll(".statsPanel-helpToggle")].filter((btn) =>
+        /#icon-close/.test(btn.innerHTML),
+      ).length;
+    assert.equal(countCloseIcons(), 1, "Compact Stats panel must render one close icon");
 
     button.click();
     assert.ok(overlay.element.classList.contains("statsPanel-isHelp"));
@@ -1502,6 +1507,7 @@ test("Stats help mode expands descriptions and closes back to compact", () => {
     assert.equal(button.getAttribute("aria-label"), "Close stats explanation");
     assert.equal(button.getAttribute("aria-expanded"), "true");
     assert.match(button.innerHTML, /#icon-help/);
+    assert.equal(countCloseIcons(), 1, "Expanded Stats help must render only one close icon");
 
     overlay.element.scrollTop = 480;
     button.click();

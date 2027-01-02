@@ -385,15 +385,29 @@ async function checkKeyboard({ client, appUrl }) {
 
   await openPanel(client.send, "sid-model");
   await openPanel(client.send, "latency-mode");
+  await openPanel(client.send, "digi-boost");
   const exclusive = await evaluate(
     client.send,
     `({
       sid: document.getElementById("sid-model-help-trigger").getAttribute("aria-expanded"),
       audio: document.getElementById("latency-mode-help-trigger").getAttribute("aria-expanded"),
+      digi: document.getElementById("digi-boost-help-trigger").getAttribute("aria-expanded"),
     })`,
   );
-  if (exclusive.sid !== "false" || exclusive.audio !== "true") {
+  if (exclusive.sid !== "false" || exclusive.audio !== "false" || exclusive.digi !== "true") {
     throw new Error("Only one help panel may be open");
+  }
+  await evaluate(client.send, 'document.getElementById("digi-boost-help-close").click()');
+  await delay(120);
+  const digiClosed = await evaluate(
+    client.send,
+    `({
+      expanded: document.getElementById("digi-boost-help-trigger").getAttribute("aria-expanded"),
+      active: document.activeElement.id,
+    })`,
+  );
+  if (digiClosed.expanded !== "false" || digiClosed.active !== "digi-boost-help-trigger") {
+    throw new Error("Drum boost close button did not close and return focus");
   }
   console.log(
     "PASS keyboard: title focus, link Tab, Escape return, exclusive panels, reduced motion.",

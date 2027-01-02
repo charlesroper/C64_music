@@ -10,6 +10,7 @@ import test from "node:test";
 import { computeNextVersion, updateHtmlVersion } from "../scripts/bump_version.mjs";
 import {
   deploy,
+  verifyBranchMatch,
   verifyCleanTree,
   verifyDevlogCommitLinks,
   verifyRemote,
@@ -90,10 +91,30 @@ test("deploy preflight aborts when working tree is dirty", () => {
   );
 });
 
+test("deploy preflight aborts when HEAD does not match target branch", () => {
+  const fakeExec = (cmd) => {
+    if (cmd === "git status --porcelain") return "";
+    if (cmd === "git rev-parse HEAD") return "bbbbbbb000000000000000000000000000000000\n";
+    if (cmd === "git rev-parse main") return "aaaaaaa000000000000000000000000000000000\n";
+    return "";
+  };
+  assert.throws(
+    () => verifyBranchMatch("main", fakeExec),
+    /HEAD \(bbbbbbb\) does not match "main" \(aaaaaaa\)/,
+  );
+  assert.throws(
+    () => deploy({ exec: fakeExec, log: () => {} }),
+    /HEAD \(bbbbbbb\) does not match "main" \(aaaaaaa\)/,
+  );
+});
+
 test("deploy preflight aborts when fork remote is missing", () => {
   const fakeExec = (cmd) => {
     if (cmd === "git status --porcelain") {
       return "";
+    }
+    if (cmd === "git rev-parse HEAD" || cmd === "git rev-parse main") {
+      return "58f4f4f000000000000000000000000000000000\n";
     }
     if (cmd.startsWith("git remote get-url")) {
       throw new Error("fatal: No such remote 'fork'");
@@ -127,6 +148,9 @@ test("deploy preflight executes preflight, lint, test, push, and reports pushed 
   const fakeExec = (cmd) => {
     executed.push(cmd);
     if (cmd === "git status --porcelain") return "";
+    if (cmd === "git rev-parse HEAD" || cmd === "git rev-parse main") {
+      return "58f4f4f000000000000000000000000000000000\n";
+    }
     if (cmd === "git remote get-url fork") {
       return "git@github.com:charlesroper/C64_music.git\n";
     }
@@ -145,6 +169,8 @@ test("deploy preflight executes preflight, lint, test, push, and reports pushed 
   assert.equal(result.commit, "58f4f4f");
   assert.deepEqual(executed, [
     "git status --porcelain",
+    "git rev-parse HEAD",
+    "git rev-parse main",
     "git remote get-url fork",
     "npm run check:lint",
     "npm test",
@@ -157,6 +183,9 @@ test("deploy preflight executes preflight, lint, test, push, and reports pushed 
 
   const failingExec = (cmd) => {
     if (cmd === "git status --porcelain") return "";
+    if (cmd === "git rev-parse HEAD" || cmd === "git rev-parse main") {
+      return "58f4f4f000000000000000000000000000000000\n";
+    }
     if (cmd === "git remote get-url fork") {
       return "git@github.com:charlesroper/C64_music.git\n";
     }

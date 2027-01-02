@@ -409,19 +409,26 @@
     box-shadow: var(--winamp-thumbShadow);
   }
 
-  /* Clear the 5px gold titlebar pinstripes so top gap matches bottom gap. */
-  .winampTheme .topBar {
-    padding-top: 11px;
+  .winampTheme .gameMetaCard {
+    background: #000000;
+    border-top: 1px solid #090910;
+    color: #9ed49e;
+    box-shadow: inset 0 1px 0 #3f3f56;
   }
 
-  @media (min-width: 821px) {
-    .winampTheme .topBar {
-      padding-top: 21px;
-    }
+  .winampTheme .gameMetaCard strong {
+    color: #ecd07b;
   }
 
-  .winampTheme .topBar-logoDivider,
-  .winampTheme .topBar-logoModel {
-    fill: var(--accent-green);
+  .winampTheme .c64KeyInjector {
+    background: #1d1d2b;
+    border: 1px solid #090910;
+    box-shadow:
+      inset 1px 1px 0 #55556e,
+      inset -1px -1px 0 #0e0e18;
+  }
+
+  .winampTheme .c64KeyInjector-label {
+    color: #ecd07b;
   }
 }

@@ -88,6 +88,7 @@
 
   /* Top bar gunmetal chassis with gold titlebar stripes. */
   .winampTheme .topBar {
+    padding-top: 11px;
     background:
       linear-gradient(
         180deg,
@@ -103,6 +104,17 @@
     box-shadow:
       inset 0 6px 0 rgba(126, 126, 152, 0.14),
       inset 0 -2px 0 #101019;
+  }
+
+  @media (min-width: 821px) {
+    .winampTheme .topBar {
+      padding-top: 21px;
+    }
+  }
+
+  .winampTheme .topBar-logoDivider,
+  .winampTheme .topBar-logoModel {
+    fill: var(--accent-green);
   }
 
   .winampTheme .hardwareBar {
@@ -367,18 +379,7 @@
     color: #9ee69e;
   }
 
-  .winampTheme .gameMetaCard {
-    background: #000000;
-    border-top: 1px solid #090910;
-    color: #9ed49e;
-    box-shadow: inset 0 1px 0 #3f3f56;
-  }
-
-  .winampTheme .gameMetaCard strong {
-    color: #ecd07b;
-  }
-
-  /* C64 Monitor chrome, key injector, and Morse banner. */
+  /* C64 Monitor chrome and Morse banner. */
   .winampTheme .c64Monitor {
     background: #14141d;
   }
@@ -431,17 +432,5 @@
     background: #00ff00;
     color: #001100;
     border-radius: 0;
-  }
-
-  .winampTheme .c64KeyInjector {
-    background: #1d1d2b;
-    border: 1px solid #090910;
-    box-shadow:
-      inset 1px 1px 0 #55556e,
-      inset -1px -1px 0 #0e0e18;
-  }
-
-  .winampTheme .c64KeyInjector-label {
-    color: #ecd07b;
   }
 }

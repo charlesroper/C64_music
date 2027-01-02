@@ -19,7 +19,7 @@ export const MIME_TYPES = {
 };
 
 /** Create a static HTTP server confined to `root` for local browser checks. */
-export function createStaticServer(root = ROOT) {
+export function createStaticServer(root = ROOT, { noCache = false } = {}) {
   return createServer(async (request, response) => {
     try {
       const url = new URL(request.url || "/", "http://127.0.0.1");
@@ -31,9 +31,13 @@ export function createStaticServer(root = ROOT) {
         return;
       }
       const body = await readFile(filePath);
-      response.writeHead(200, {
+      const headers = {
         "Content-Type": MIME_TYPES[path.extname(filePath)] || "application/octet-stream",
-      });
+      };
+      if (noCache) {
+        headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0";
+      }
+      response.writeHead(200, headers);
       response.end(body);
     } catch {
       response.writeHead(404);

@@ -12,6 +12,16 @@ export function verifyCleanTree(exec = execSync) {
   }
 }
 
+export function verifyBranchMatch(branch = "main", exec = execSync) {
+  const headSha = exec("git rev-parse HEAD", { encoding: "utf8" }).toString().trim();
+  const branchSha = exec(`git rev-parse ${branch}`, { encoding: "utf8" }).toString().trim();
+  if (headSha !== branchSha) {
+    throw new Error(
+      `HEAD (${headSha.slice(0, 7)}) does not match "${branch}" (${branchSha.slice(0, 7)}). Fast-forward or check out "${branch}" before deploying.`,
+    );
+  }
+}
+
 export function verifyRemote(remote = "fork", exec = execSync) {
   try {
     const url = exec(`git remote get-url ${remote}`, { encoding: "utf8" }).toString().trim();
@@ -47,28 +57,31 @@ export function deploy(options = {}) {
   log("1. Checking working tree state...");
   verifyCleanTree(exec);
 
-  log(`2. Verifying git remote "${remote}" exists...`);
+  log(`2. Verifying HEAD matches "${branch}"...`);
+  verifyBranchMatch(branch, exec);
+
+  log(`3. Verifying git remote "${remote}" exists...`);
   verifyRemote(remote, exec);
 
-  log("3. Verifying DEVLOG.md commit links...");
+  log("4. Verifying DEVLOG.md commit links...");
   verifyDevlogCommitLinks(devlogPath);
 
-  log("4. Running lint and format check...");
+  log("5. Running lint and format check...");
   exec("npm run check:lint", { stdio: "inherit" });
 
-  log("5. Running automated test suite...");
+  log("6. Running automated test suite...");
   exec("npm test", { stdio: "inherit" });
 
-  log("6. Running help popover browser checks...");
+  log("7. Running help popover browser checks...");
   exec("npm run check:help-popovers", { stdio: "inherit" });
 
-  log("7. Running layout browser checks...");
+  log("8. Running layout browser checks...");
   exec("npm run check:layout", { stdio: "inherit" });
 
-  log(`8. Pushing to GitHub Pages (${remote}/${branch})...`);
+  log(`9. Pushing to GitHub Pages (${remote}/${branch})...`);
   exec(`git push ${remote} ${branch}`, { stdio: "inherit" });
 
-  log("9. Deployment status:");
+  log("10. Deployment status:");
   const commit = exec("git rev-parse --short HEAD", { encoding: "utf8" }).toString().trim();
   log(`Successfully pushed commit ${commit} to ${remote}/${branch}.`);
   log("GitHub Pages URL: https://charlesroper.github.io/C64_music/");
